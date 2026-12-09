@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Undone</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--line:#262b36;--text:#e6e8ee;--dim:#8a93a6;--accent:#7aa2ff;--task:#b388ff;--undo:#ffb454;--auto:#5c6779;--mark:#7aa2ff;--base:#5fd38d;--add:#5fd38d;--del:#ff6b6b;--mod:#ffd166}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;letter-spacing:.4px}
+.badge{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 10px;max-width:50vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spacer{flex:1}
+button{background:#232838;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#0b0d12;border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+#timeline{padding:16px 20px 8px;border-bottom:1px solid var(--line)}
+#track{position:relative;height:28px;margin:0 8px}
+#track .rail{position:absolute;left:0;right:0;top:13px;height:2px;background:var(--line)}
+#track .dot{position:absolute;top:8px;width:12px;height:12px;margin-left:-6px;border-radius:50%;cursor:pointer;border:2px solid var(--bg);transition:transform .1s}
+#track .dot.sel{transform:scale(1.6);box-shadow:0 0 0 2px var(--text)}
+#slider{width:100%;margin:6px 0 0;accent-color:var(--accent)}
+#when{color:var(--dim);font-size:13px;margin-top:2px;min-height:20px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--dim);margin-top:4px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+main{display:grid;grid-template-columns:340px 1fr;flex:1;min-height:0}
+#points{overflow-y:auto;overflow-x:hidden;border-right:1px solid var(--line)}
+.pt{padding:9px 16px;border-bottom:1px solid var(--line);cursor:pointer;display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px}
+.pt:hover{background:#1b1f28}.pt.sel{background:#1f2533}
+.pt .k{width:10px;height:10px;border-radius:50%;margin-top:5px}
+.pt .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt .m{color:var(--dim);font-size:12px}
+#detail{overflow:auto;padding:18px 24px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.card.warn{border-color:#4a3b1c}
+.card h2{font-size:15px;margin:0 0 6px;word-break:break-all}
+.meta{color:var(--dim);font-size:12px;margin-top:6px}
+.files{list-style:none;margin:10px 0 0;padding:0}
+.files li{padding:4px 8px;border-radius:6px;cursor:pointer;font-family:ui-monospace,Consolas,monospace;font-size:13px;word-break:break-all}
+.files li:hover{background:#222838}.files li.sel{background:#28304a}
+.tag{display:inline-block;width:70px;font-family:system-ui;font-size:11px;font-weight:600}
+.added{color:var(--add)}.deleted{color:var(--del)}.modified{color:var(--mod)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+pre.diff{margin:12px 0 0;max-height:60vh;overflow:auto;background:#0b0d12;border:1px solid var(--line);border-radius:8px;padding:8px 0;font:12.5px/1.5 ui-monospace,Consolas,monospace}
+pre.diff div{padding:0 12px;white-space:pre-wrap;word-break:break-all;min-height:1.5em}
+pre.diff .a{background:rgba(95,211,141,.12);color:#bff0d2}
+pre.diff .d{background:rgba(255,107,107,.12);color:#ffc9c9}
+pre.diff .s{color:var(--dim)}
+pre.diff .n{color:var(--dim);font-style:italic}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#232838;border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;max-width:80vw}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center}
+#modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:480px}
+.empty{color:var(--dim);padding:20px}
+#alarm{display:none;align-items:center;gap:14px;padding:10px 20px;background:#3a1418;border-bottom:1px solid #6b2027;color:#ffd5d8}
+#alarm b{color:#fff}
+#alarm button{background:#ff6b6b;border-color:#ff6b6b;color:#1a0507;font-weight:600}
+#track .dot.alarm{background:var(--del)!important;box-shadow:0 0 0 3px rgba(255,107,107,.35)}
+</style>
+</head>
+<body>
+<header>
+  <h1>↶ Undone</h1><span class="badge" id="where"></span><span class="spacer"></span>
+  <button id="redo" title="Take the last undo back">Redo last undo</button><button id="refresh">Refresh</button>
+</header>
+<div id="alarm"><span>⚠ <b id="alarmtext"></b></span><span class="spacer"></span><button id="alarmback">Put everything back to just before</button></div>
+<section id="timeline">
+  <div id="track"><div class="rail"></div></div>
+  <input type="range" id="slider" min="0" max="0" value="0" aria-label="Move through time">
+  <div id="when"></div>
+  <div class="legend"><span><i style="background:var(--task)"></i>AI task start</span><span><i style="background:var(--mark)"></i>save point</span><span><i style="background:var(--auto)"></i>automatic</span><span><i style="background:var(--undo)"></i>undo</span><span><i style="background:var(--base)"></i>first copy</span></div>
+</section>
+<main><div id="points"></div><div id="detail"></div></main>
+<div id="toast"></div>
+<div id="modal"><div class="box"><div id="mtext"></div><div class="row"><button class="primary" id="myes">Yes</button><button id="mno">Cancel</button></div></div></div>
+<script>
+const TOKEN = "__TOKEN__";
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const COLORS = {baseline:'var(--base)', mark:'var(--mark)', task:'var(--task)', auto:'var(--auto)', pre_undo:'var(--undo)', undo:'var(--undo)'};
+const KIND = {baseline:'first copy', mark:'save point', task:'AI task start', auto:'automatic', pre_undo:'before undo', undo:'undo'};
+let points = [], selected = null, alarms = new Set();
+
+// The latest mass change that no undo has answered yet.
+function renderAlarm() {
+  const last = [...alarms].pop();
+  const p = points.find(p => p.id === last);
+  const answered = p && points.some(q => q.id > p.id && q.kind === 'undo');
+  $('alarm').style.display = p && !answered ? 'flex' : 'none';
+  if (!p || answered) return;
+  $('alarmtext').textContent = (p.counts.modified + p.counts.deleted) + ' files were changed or deleted at once (#' + p.id + ', ' + when(p.time_ms) + '). If this was not you, go back to just before it.';
+  $('alarmback').onclick = () => goBack(points.find(q => q.id === p.id - 1) || p);
+}
+
+async function api(path, post) {
+  const r = await fetch(path, post ? {method:'POST', headers:{'X-Undone-Token':TOKEN}} : {});
+  const j = await r.json();
+  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  return j;
+}
+const when = ms => new Date(ms).toLocaleString();
+function toast(text) { const e = $('toast'); e.textContent = text; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 5000); }
+function ask(text, yes) {
+  return new Promise(done => {
+    $('mtext').textContent = text; $('myes').textContent = yes || 'Yes'; $('modal').style.display = 'flex';
+    $('myes').onclick = () => { $('modal').style.display = 'none'; done(true); };
+    $('mno').onclick = () => { $('modal').style.display = 'none'; done(false); };
+  });
+}
+function counts(c) { const p = []; if (c.added) p.push('+' + c.added); if (c.modified) p.push('~' + c.modified); if (c.deleted) p.push('−' + c.deleted); return p.join(' '); }
+const title = p => p.label || KIND[p.kind];
+
+async function load(keep) {
+  const s = await api('/api/state');
+  $('where').textContent = s.sandbox ? 'sandbox: ' + s.sandbox : s.roots.join(' · ');
+  const changed = s.points.length !== points.length;
+  points = s.points.slice().sort((a, b) => a.id - b.id);
+  alarms = new Set(points.filter(p => (p.kind === 'auto' || p.kind === 'mark') && p.counts.modified + p.counts.deleted >= Math.max(1, s.alarm_files)).map(p => p.id));
+  if (changed || !keep) { renderTimeline(); renderList(); highlight(); renderAlarm(); }
+  if (!keep || selected == null || !points.some(p => p.id === selected)) {
+    if (!points.some(p => p.id === selected)) selected = points.length ? points[points.length - 1].id : null;
+    if (selected != null) await select(selected); else $('detail').textContent = '';
+  }
+}
+function renderTimeline() {
+  const track = $('track'); track.querySelectorAll('.dot').forEach(d => d.remove());
+  const n = points.length;
+  points.forEach((p, i) => {
+    const d = el('div', 'dot'); d.style.left = (n < 2 ? 50 : i / (n - 1) * 100) + '%';
+    d.style.background = COLORS[p.kind]; d.title = '#' + p.id + '  ' + title(p); d.dataset.id = p.id;
+    if (alarms.has(p.id)) { d.classList.add('alarm'); d.title += '  (mass change)'; }
+    d.onclick = () => select(p.id); track.appendChild(d);
+  });
+  $('slider').max = Math.max(0, n - 1);
+}
+function renderList() {
+  const list = $('points'); list.textContent = '';
+  if (!points.length) { list.appendChild(el('div', 'empty', 'No save points yet. Protect a folder with: undone protect <folder>')); return; }
+  for (const p of points.slice().reverse()) {
+    const r = el('div', 'pt'); r.dataset.id = p.id;
+    const k = el('div', 'k'); k.style.background = COLORS[p.kind]; r.appendChild(k);
+    const b = el('div'); b.appendChild(el('div', 'l', title(p)));
+    b.appendChild(el('div', 'm', '#' + p.id + ' · ' + when(p.time_ms) + (p.agent ? ' · ' + p.agent : '') + (counts(p.counts) ? ' · ' + counts(p.counts) : '')));
+    r.appendChild(b); r.onclick = () => select(p.id); list.appendChild(r);
+  }
+}
+function highlight() {
+  document.querySelectorAll('.dot,.pt').forEach(e => e.classList.toggle('sel', +e.dataset.id === selected));
+  const i = points.findIndex(p => p.id === selected); if (i >= 0) $('slider').value = i;
+  const p = points[i]; $('when').textContent = p ? '#' + p.id + '   ' + when(p.time_ms) + '   ' + title(p) : '';
+}
+async function select(id) {
+  selected = id; highlight();
+  const p = points.find(p => p.id === id); if (!p) return;
+  const [res, pending] = await Promise.all([api('/api/point?id=' + id), api('/api/pending').catch(() => null)]);
+  if (selected !== id) return;
+  const d = $('detail'); d.textContent = '';
+  if (pending && pending.changes.some(c => !c.is_dir)) {
+    const c = el('div', 'card warn'); c.appendChild(el('h2', null, 'Changes not in any save point yet'));
+    c.appendChild(el('div', 'meta', pending.changes.filter(c => !c.is_dir).length + ' file(s) changed on disk since #' + pending.since + '. Going back saves them first, so nothing is lost.'));
+    d.appendChild(c);
+  }
+  const card = el('div', 'card'); card.appendChild(el('h2', null, title(p)));
+  card.appendChild(el('div', 'meta', '#' + p.id + ' · ' + when(p.time_ms) + ' · ' + KIND[p.kind] + (p.agent ? ' · by ' + p.agent : '') + (p.dir ? ' · ' + p.dir : '')));
+  const row = el('div', 'row'); const back = el('button', 'primary', 'Go back to this moment'); back.onclick = () => goBack(p); row.appendChild(back); card.appendChild(row);
+  const files = res.changes.filter(c => !c.is_dir);
+  card.appendChild(el('div', 'meta', files.length ? files.length + ' file(s) changed in this step. Click one to compare.' : 'No files changed in this step.'));
+  const ul = el('ul', 'files');
+  for (const f of files) {
+    const li = el('li'); li.appendChild(el('span', 'tag ' + f.kind, f.kind)); li.appendChild(document.createTextNode(f.path));
+    li.onclick = () => { ul.querySelectorAll('li').forEach(x => x.classList.remove('sel')); li.classList.add('sel'); showFile(p, f); };
+    ul.appendChild(li);
+  }
+  card.appendChild(ul); d.appendChild(card);
+  const box = el('div'); box.id = 'file'; d.appendChild(box);
+  const wanted = select.file; select.file = null;
+  const match = [...ul.children].find(li => li.lastChild.textContent === wanted);
+  if (match) match.click(); else if (files.length === 1) ul.firstChild.click();
+}
+async function showFile(p, f) {
+  const box = $('file'); box.textContent = '';
+  const c = el('div', 'card'); box.appendChild(c);
+  c.appendChild(el('h2', null, f.path)); c.appendChild(el('div', 'meta', 'Before and after step #' + p.id));
+  let r;
+  try { r = await api('/api/file?root=' + encodeURIComponent(f.root) + '&path=' + encodeURIComponent(f.path) + '&point=' + p.id); }
+  catch (e) { c.appendChild(el('div', 'meta', e.message)); return; }
+  const row = el('div', 'row');
+  const after = el('button', null, 'Restore this file as after this step'); after.onclick = () => restore(p.id, f, 'as it was after step #' + p.id);
+  const before = el('button', null, 'Restore this file as before this step'); before.disabled = p.id < 2; before.onclick = () => restore(p.id - 1, f, 'as it was before step #' + p.id);
+  row.append(after, before); c.appendChild(row);
+  c.appendChild(renderDiff(r.before, r.after));
+}
+function renderDiff(b, a) {
+  const pre = el('pre', 'diff');
+  for (const x of [b, a]) if (x && x.error) { pre.appendChild(el('div', 'n', x.error)); return pre; }
+  if ((b && b.binary) || (a && a.binary)) { pre.appendChild(el('div', 'n', 'Not a text file (' + ((a || b).size) + ' bytes).')); return pre; }
+  if (!b) pre.appendChild(el('div', 'n', 'This file did not exist before this step.'));
+  if (!a) pre.appendChild(el('div', 'n', 'This file was deleted in this step.'));
+  const A = b ? b.text.split('\n') : [], B = a ? a.text.split('\n') : [];
+  for (const [t, line] of diffLines(A, B)) pre.appendChild(el('div', t, (t === 'a' ? '+ ' : t === 'd' ? '- ' : '  ') + line));
+  return pre;
+}
+function diffLines(A, B) {
+  if (A.length * B.length > 4e6) return A.map(l => ['d', l]).concat(B.map(l => ['a', l]));
+  const n = A.length, m = B.length, L = Array.from({length: n + 1}, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < n && j < m) { if (A[i] === B[j]) { out.push(['s', A[i]]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) out.push(['d', A[i++]]); else out.push(['a', B[j++]]); }
+  while (i < n) out.push(['d', A[i++]]); while (j < m) out.push(['a', B[j++]]);
+  return out;
+}
+async function goBack(p) {
+  if (!await ask('Put everything back the way it was at #' + p.id + ' (' + when(p.time_ms) + ')? What you have now is saved first, so "Redo last undo" brings it back.', 'Go back')) return;
+  report(await api('/api/undo?to=' + p.id, true).catch(e => ({error: e.message})));
+}
+async function restore(to, f, what) {
+  if (!await ask('Restore ' + f.path + ' ' + what + '? The current version is saved first.', 'Restore')) return;
+  report(await api('/api/undo?to=' + to + '&root=' + encodeURIComponent(f.root) + '&path=' + encodeURIComponent(f.path), true).catch(e => ({error: e.message})));
+}
+function report(r) {
+  if (r.error) toast('Could not do it: ' + r.error);
+  else if (r.restored + r.deleted === 0 && !r.failed.length) toast('Already like that. Nothing to do.');
+  else toast('Done: ' + r.restored + ' file(s) put back, ' + r.deleted + ' removed' + (r.failed.length ? '. Could not put back: ' + r.failed.join('; ') : '.'));
+  selected = null; load(false).catch(e => toast(e.message));
+}
+$('redo').onclick = async () => { if (await ask('Take the last undo back?', 'Redo')) report(await api('/api/redo', true).catch(e => ({error: e.message}))); };
+$('refresh').onclick = () => load(false).catch(e => toast(e.message));
+$('slider').oninput = e => { const p = points[+e.target.value]; if (p) { selected = p.id; highlight(); } };
+$('slider').onchange = e => { const p = points[+e.target.value]; if (p) select(p.id); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || $('modal').style.display === 'flex') return;
+  const i = points.findIndex(p => p.id === selected);
+  if (e.key === 'ArrowLeft' && i > 0) select(points[i - 1].id);
+  if (e.key === 'ArrowRight' && i < points.length - 1) select(points[i + 1].id);
+});
+const link = new URLSearchParams(location.hash.slice(1));
+if (link.get('p')) selected = +link.get('p');
+select.file = link.get('f');
+load(false).catch(e => toast(e.message));
+setInterval(() => { if ($('modal').style.display !== 'flex') load(true).catch(() => {}); }, 3000);
+</script>
+</body>
+</html>

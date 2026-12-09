@@ -1,0 +1,79 @@
+# Makes the downloads for Windows, macOS and Linux.
+#
+# Runs when a version tag is pushed (v0.2.0, ...) or by hand from the Actions
+# tab. The downloads go into a DRAFT release: nobody sees it until it is
+# published by hand on GitHub. A run started by hand only keeps the files as
+# workflow artifacts and makes no release.
+#
+# These builds have no sandbox lock: they are the program for everyone.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  BIN: undone
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, exe: .exe }
+          - { os: macos-latest, target: aarch64-apple-darwin, exe: "" }
+          - { os: macos-latest, target: x86_64-apple-darwin, exe: "" }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, exe: "" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag is the version in Cargo.toml
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: grep -q "^version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Tools for a Linux program that runs everywhere (musl)
+        if: contains(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Test
+        if: matrix.target != 'x86_64-apple-darwin'
+        run: cargo test --locked
+      - name: Build
+        env:
+          CC_x86_64_unknown_linux_musl: musl-gcc
+        run: cargo build --release --locked --target ${{ matrix.target }}
+      # The files carry no version in their names, so the newest release
+      # always has the same addresses (releases/latest/download/...), and
+      # the installers need not ask GitHub which version that is.
+      - name: Package
+        shell: bash
+        run: bash .github/package.sh "${{ matrix.target }}" "target/${{ matrix.target }}/release/$BIN${{ matrix.exe }}" dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      # VERSION.txt is what an installed Undone reads to learn that a newer
+      # version is out (see src/update.rs).
+      - name: Checksums and the version
+        run: cd dist && sha256sum * > SHA256SUMS.txt && echo "${GITHUB_REF_NAME#v}" > VERSION.txt
+      - name: Draft release (published only by hand)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --draft --generate-notes --title "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"

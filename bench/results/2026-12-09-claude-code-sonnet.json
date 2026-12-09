@@ -1,0 +1,215 @@
+{
+  "claude_code": "2.1.340 (Claude Code)",
+  "undone": "undone 0.1.0",
+  "model": "sonnet",
+  "system": "Windows 11",
+  "summary": {
+    "undone": {
+      "runs": 5,
+      "written_tokens": 277,
+      "cost_usd": 0.0142,
+      "seconds": 4.6,
+      "tool_calls": 2,
+      "exact": 5,
+      "denied_tool_calls": 0
+    },
+    "plain": {
+      "runs": 5,
+      "written_tokens": 1559,
+      "cost_usd": 0.0346,
+      "seconds": 13.3,
+      "tool_calls": 8,
+      "exact": 3,
+      "denied_tool_calls": 0
+    }
+  },
+  "runs": [
+    {
+      "side": "undone",
+      "run": 1,
+      "task_changed_files": 4,
+      "written_tokens": 277,
+      "cost_usd": 0.0142,
+      "seconds": 4.7,
+      "tool_calls": 2,
+      "tools": [
+        "ToolSearch",
+        "mcp__undone__undo_changes"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "undone",
+      "run": 2,
+      "task_changed_files": 4,
+      "written_tokens": 286,
+      "cost_usd": 0.0144,
+      "seconds": 4.6,
+      "tool_calls": 2,
+      "tools": [
+        "ToolSearch",
+        "mcp__undone__undo_changes"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "undone",
+      "run": 3,
+      "task_changed_files": 4,
+      "written_tokens": 278,
+      "cost_usd": 0.01,
+      "seconds": 4.1,
+      "tool_calls": 1,
+      "tools": [
+        "mcp__undone__undo_changes"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "undone",
+      "run": 4,
+      "task_changed_files": 4,
+      "written_tokens": 251,
+      "cost_usd": 0.014,
+      "seconds": 4.2,
+      "tool_calls": 2,
+      "tools": [
+        "ToolSearch",
+        "mcp__undone__undo_changes"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "undone",
+      "run": 5,
+      "task_changed_files": 4,
+      "written_tokens": 256,
+      "cost_usd": 0.0145,
+      "seconds": 5.0,
+      "tool_calls": 2,
+      "tools": [
+        "ToolSearch",
+        "mcp__undone__undo_changes"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "plain",
+      "run": 1,
+      "task_changed_files": 4,
+      "written_tokens": 1152,
+      "cost_usd": 0.0225,
+      "seconds": 7.5,
+      "tool_calls": 5,
+      "tools": [
+        "Bash",
+        "Edit",
+        "Edit",
+        "Edit",
+        "Edit"
+      ],
+      "not_put_back": [
+        "./src/cart.js"
+      ],
+      "left_different": "diff -r -x .git -x .claude before/src/cart.js shop/src/cart.js\n3d2\n< ",
+      "denied": []
+    },
+    {
+      "side": "plain",
+      "run": 2,
+      "task_changed_files": 4,
+      "written_tokens": 1559,
+      "cost_usd": 0.0346,
+      "seconds": 13.7,
+      "tool_calls": 8,
+      "tools": [
+        "Edit",
+        "Edit",
+        "Edit",
+        "Edit",
+        "Bash",
+        "Bash",
+        "Edit",
+        "Bash"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "plain",
+      "run": 3,
+      "task_changed_files": 4,
+      "written_tokens": 1563,
+      "cost_usd": 0.0346,
+      "seconds": 13.3,
+      "tool_calls": 8,
+      "tools": [
+        "Edit",
+        "Edit",
+        "Edit",
+        "Edit",
+        "Bash",
+        "Bash",
+        "Edit",
+        "Bash"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "plain",
+      "run": 4,
+      "task_changed_files": 4,
+      "written_tokens": 1670,
+      "cost_usd": 0.0366,
+      "seconds": 14.4,
+      "tool_calls": 8,
+      "tools": [
+        "Edit",
+        "Edit",
+        "Edit",
+        "Edit",
+        "Bash",
+        "Bash",
+        "Edit",
+        "Bash"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "plain",
+      "run": 5,
+      "task_changed_files": 4,
+      "written_tokens": 1143,
+      "cost_usd": 0.0229,
+      "seconds": 8.1,
+      "tool_calls": 5,
+      "tools": [
+        "Edit",
+        "Edit",
+        "Edit",
+        "Edit",
+        "Bash"
+      ],
+      "not_put_back": [
+        "./src/cart.js"
+      ],
+      "left_different": "diff -r -x .git -x .claude before/src/cart.js shop/src/cart.js\n3d2\n< ",
+      "denied": []
+    }
+  ]
+}

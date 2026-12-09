@@ -1,0 +1,204 @@
+{
+  "claude_code": "2.1.340 (Claude Code)",
+  "undone": "undone 0.1.0",
+  "model": "haiku",
+  "system": "Windows 11",
+  "summary": {
+    "undone": {
+      "runs": 5,
+      "written_tokens": 245,
+      "cost_usd": 0.0011,
+      "seconds": 4.0,
+      "tool_calls": 2,
+      "exact": 5,
+      "denied_tool_calls": 0
+    },
+    "plain": {
+      "runs": 5,
+      "written_tokens": 1889,
+      "cost_usd": 0.0023,
+      "seconds": 10.9,
+      "tool_calls": 6,
+      "exact": 5,
+      "denied_tool_calls": 0
+    }
+  },
+  "runs": [
+    {
+      "side": "undone",
+      "run": 1,
+      "task_changed_files": 4,
+      "written_tokens": 333,
+      "cost_usd": 0.0013,
+      "seconds": 4.2,
+      "tool_calls": 2,
+      "tools": [
+        "ToolSearch",
+        "mcp__undone__undo_changes"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "undone",
+      "run": 2,
+      "task_changed_files": 4,
+      "written_tokens": 245,
+      "cost_usd": 0.0011,
+      "seconds": 4.0,
+      "tool_calls": 2,
+      "tools": [
+        "ToolSearch",
+        "mcp__undone__undo_changes"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "undone",
+      "run": 3,
+      "task_changed_files": 4,
+      "written_tokens": 299,
+      "cost_usd": 0.0012,
+      "seconds": 4.5,
+      "tool_calls": 2,
+      "tools": [
+        "ToolSearch",
+        "mcp__undone__undo_changes"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "undone",
+      "run": 4,
+      "task_changed_files": 4,
+      "written_tokens": 146,
+      "cost_usd": 0.0008,
+      "seconds": 2.9,
+      "tool_calls": 1,
+      "tools": [
+        "mcp__undone__undo_changes"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "undone",
+      "run": 5,
+      "task_changed_files": 4,
+      "written_tokens": 136,
+      "cost_usd": 0.0007,
+      "seconds": 3.0,
+      "tool_calls": 1,
+      "tools": [
+        "mcp__undone__undo_changes"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "plain",
+      "run": 1,
+      "task_changed_files": 4,
+      "written_tokens": 1534,
+      "cost_usd": 0.0017,
+      "seconds": 8.2,
+      "tool_calls": 5,
+      "tools": [
+        "Edit",
+        "Edit",
+        "Edit",
+        "Edit",
+        "Bash"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "plain",
+      "run": 2,
+      "task_changed_files": 4,
+      "written_tokens": 1889,
+      "cost_usd": 0.0023,
+      "seconds": 10.9,
+      "tool_calls": 6,
+      "tools": [
+        "Edit",
+        "Edit",
+        "Edit",
+        "Edit",
+        "Bash",
+        "Bash"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "plain",
+      "run": 3,
+      "task_changed_files": 4,
+      "written_tokens": 1842,
+      "cost_usd": 0.0019,
+      "seconds": 10.0,
+      "tool_calls": 5,
+      "tools": [
+        "Edit",
+        "Edit",
+        "Edit",
+        "Edit",
+        "Bash"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "plain",
+      "run": 4,
+      "task_changed_files": 4,
+      "written_tokens": 2181,
+      "cost_usd": 0.0024,
+      "seconds": 13.2,
+      "tool_calls": 6,
+      "tools": [
+        "Edit",
+        "Edit",
+        "Edit",
+        "Edit",
+        "Bash",
+        "Bash"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    },
+    {
+      "side": "plain",
+      "run": 5,
+      "task_changed_files": 4,
+      "written_tokens": 2086,
+      "cost_usd": 0.0023,
+      "seconds": 13.5,
+      "tool_calls": 6,
+      "tools": [
+        "Edit",
+        "Edit",
+        "Edit",
+        "Edit",
+        "Bash",
+        "Bash"
+      ],
+      "not_put_back": [],
+      "left_different": "",
+      "denied": []
+    }
+  ]
+}

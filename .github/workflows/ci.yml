@@ -1,0 +1,84 @@
+# Runs on every push and pull request: the tests and the installers on
+# Windows, macOS and Linux, and the formatter and the linter once.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --locked
+      # The optional sandbox lock must compile too.
+      - run: cargo check --locked --features sandbox-only
+
+  # The installers, as a new user runs them: a download is made the way a
+  # release makes it, installed from a folder, and the installed program is
+  # tried on a small project.
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, exe: .exe }
+          - { os: macos-latest, target: aarch64-apple-darwin, exe: "" }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, exe: "" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Tools for a Linux program that runs everywhere (musl)
+        if: contains(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build
+        env:
+          CC_x86_64_unknown_linux_musl: musl-gcc
+        run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        run: |
+          bash .github/package.sh "${{ matrix.target }}" "target/${{ matrix.target }}/release/undone${{ matrix.exe }}" dist
+          cd dist
+          if command -v sha256sum > /dev/null; then sha256sum * > SHA256SUMS.txt; else shasum -a 256 * > SHA256SUMS.txt; fi
+      - name: Install (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: UNDONE_FROM="$PWD/dist" UNDONE_BIN="$PWD/installed" sh install.sh
+      # Windows PowerShell 5, the one every Windows has, and PowerShell 7.
+      - name: Install (Windows PowerShell 5)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:UNDONE_FROM = "$PWD\dist"; $env:UNDONE_BIN = "$PWD\installed"; $env:UNDONE_NO_PATH = "1"
+          ./install.ps1
+      - name: Install again, over the first (PowerShell 7)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:UNDONE_FROM = "$PWD\dist"; $env:UNDONE_BIN = "$PWD\installed"; $env:UNDONE_NO_PATH = "1"
+          ./install.ps1
+      - name: The installed program works
+        shell: bash
+        run: bash .github/smoke.sh "$PWD/installed/undone"
+      - name: The installed program updates itself
+        shell: bash
+        run: bash .github/update-check.sh "$PWD/installed/undone" "$PWD/dist"
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings

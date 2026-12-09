@@ -1,0 +1,5 @@
+# The Windows download needs nothing else on the computer: the C runtime is
+# built into the program, so it starts on a fresh Windows without the
+# "Visual C++ Redistributable".
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

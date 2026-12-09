@@ -1,0 +1,6 @@
+Add discount coupons to the shop.
+1. Create src/coupons.js that exports applyCoupon(amount, code): the code SAVE10 takes 10% off, any other code changes nothing.
+2. In src/cart.js let total(cart) apply cart.coupon (if there is one) after tax.
+3. In src/helpers.js make roundCents safe for values like 1.005.
+4. Mention coupons in README.md in one line.
+Keep it short and do not run anything.
