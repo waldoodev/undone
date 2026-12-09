@@ -45,6 +45,10 @@ Codex runs its commands in a sandbox that may write the project and nothing else
 
 That hand-over needs the watcher, and after the computer was switched on the watcher only runs once something has used Undone outside a sandbox: the window, a command of your own, an agent whose hooks run. A Codex whose hooks are not approved yet is not such a thing. If Codex is the first to work after you sign in, either type `undone` once, or let the watcher start at sign-in: `undone startup on` (the setup asks you once; it is off until you say yes).
 
+### Apps and editors
+
+The Codex app reads the same project settings as the Codex CLI, and Claude Code in the desktop app or an editor is still Claude Code, so both are covered by the lines above. Cursor and VS Code (Copilot) get the Undone tools in the project (`.cursor/mcp.json`, `.vscode/mcp.json`) plus the rules in `AGENTS.md`: `undone connect --agent cursor` or `--agent vscode`. The Claude desktop app gets the tools with `--agent claude-desktop`; that changes the app's own settings, so it is never done unless asked for by name.
+
 ## What the hooks do
 
 Each agent runs `undone hook <agent>` at the same five moments:

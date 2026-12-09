@@ -43,7 +43,13 @@ To know that a newer version is out, the watcher asks the project's release page
 
 Unpack it. Inside are the program, `undone` (`undone.exe` on Windows), the README and the license. There is nothing else to install: the program is one file and needs no runtime.
 
-**Or build it yourself**, with Rust installed (<https://rustup.rs>), from a copy of this repository:
+**Or build it yourself**, with Rust installed (<https://rustup.rs>). Straight from this repository:
+
+```
+cargo install --locked --git https://github.com/waldoodev/undone
+```
+
+or, from a copy of it on your disk:
 
 ```
 cargo install --path .

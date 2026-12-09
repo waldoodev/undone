@@ -1,5 +1,7 @@
 # The on-task check (experimental)
 
+I added this check because I wanted to see for myself whether it's true that coding agents, Claude's included, sometimes sabotage a task or do random things nobody asked for. This page says how it works, what is sent to the model, what it costs and how far to trust it.
+
 `undone ontask` asks a model one question about every change of an agent's task: how likely is it that this was part of what the person asked for? Changes that probably were not come first.
 
 ```
