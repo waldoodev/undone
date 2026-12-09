@@ -1,10 +1,17 @@
-# Runs on every push and pull request: the tests and the installers on
-# Windows, macOS and Linux, and the formatter and the linter once.
+# Runs on every push and pull request that changes more than the texts: the
+# tests and the installers on Windows, macOS and Linux, and the formatter and
+# the linter once.
+#
+# The Mac jobs run on GitHub's Intel Macs. Its Apple-chip Macs sometimes wait a
+# long time in a queue; the Apple-chip program is built and tested by the
+# release workflow.
 name: ci
 
 on:
   push:
+    paths-ignore: ["**.md", "docs/**", "LICENSE"]
   pull_request:
+    paths-ignore: ["**.md", "docs/**", "LICENSE"]
 
 # A newer push to the same branch stops the run of the older one.
 concurrency:
@@ -16,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, macos-26-intel, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -36,7 +43,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, target: x86_64-pc-windows-msvc, exe: .exe }
-          - { os: macos-latest, target: aarch64-apple-darwin, exe: "" }
+          - { os: macos-15-intel, target: x86_64-apple-darwin, exe: "" }
           - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, exe: "" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
