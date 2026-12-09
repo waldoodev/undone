@@ -342,6 +342,10 @@ fn whole_drives_home_folders_and_system_folders_are_never_protected() {
         here.why(&here.system[0].join("some-program")),
         Some("it belongs to the system or to installed programs")
     );
+    // A folder among the temporary files is an ordinary place to work in.
+    // (On a Mac they are all under /private, next to folders of the system.)
+    let temp = std::fs::canonicalize(std::env::temp_dir()).unwrap();
+    assert_eq!(here.why(&temp.join("some-project")), None, "{temp:?}");
 }
 
 #[test]

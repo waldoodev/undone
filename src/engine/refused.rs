@@ -66,9 +66,14 @@ impl Refused {
             (
                 paths(&[
                     "/bin", "/sbin", "/usr", "/etc", "/lib", "/lib32", "/lib64", "/boot", "/dev",
-                    "/proc", "/sys", "/run", "/System", "/Library", "/private",
+                    "/proc", "/sys", "/run", "/System", "/Library",
                 ]),
+                // On a Mac /etc, /var and /tmp are links into /private, and
+                // every folder for temporary files is under /private/var:
+                // /private itself is refused, a folder inside it is judged
+                // by the lines for /etc, /var and /tmp.
                 paths(&[
+                    "/private",
                     "/var",
                     "/opt",
                     "/srv",
