@@ -20,7 +20,25 @@ use std::process::ExitCode;
 use undone::agents::{self};
 use undone::{History, PointInfo};
 
+/// `undone log | head -3`: the reader goes away and the rest of the output
+/// has nowhere to go. That is the end of the work, not an error: without
+/// this the program would stop with a long message of its own.
+fn end_quietly_when_nobody_reads() {
+    let usual = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |panic| {
+        // What `println!` says when its output is closed.
+        if panic
+            .payload_as_str()
+            .is_some_and(|said| said.starts_with("failed printing to stdout"))
+        {
+            std::process::exit(0);
+        }
+        usual(panic);
+    }));
+}
+
 pub fn main() -> ExitCode {
+    end_quietly_when_nobody_reads();
     let cli = Cli::parse();
     let started_in = std::env::current_dir().ok();
     // -C <project>: as if started there (like git -C).

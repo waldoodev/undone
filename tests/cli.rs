@@ -698,6 +698,37 @@ fn a_sandbox_run_leaves_the_agents_own_settings_alone() {
     assert!(err.contains("left alone"), "{err}");
 }
 
+/// `undone log | head -1`: the reader goes away before everything is
+/// written. That is the end of the work, not an error of the program.
+#[test]
+fn a_reader_that_goes_away_is_not_an_error() {
+    let fx = Fixture::new();
+    fx.write("a.txt", "one\n");
+    ok(&fx, &["protect", "."]);
+    for command in ["status", "log"] {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_undone"))
+            .arg("--sandbox")
+            .arg(&fx.sandbox)
+            .arg("--home")
+            .arg(&fx.data)
+            .arg(command)
+            .current_dir(&fx.work)
+            .env_remove("UNDONE_SANDBOX")
+            .env_remove("UNDONE_HOME")
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        // Nobody reads: the reading end is closed before the first line.
+        drop(child.stdout.take());
+        let output = child.wait_with_output().unwrap();
+        let err = String::from_utf8_lossy(&output.stderr);
+        assert!(err.is_empty(), "undone {command}: {err}");
+        assert_eq!(output.status.code(), Some(0), "undone {command}");
+    }
+}
+
 #[test]
 fn without_a_command_and_without_a_terminal_nothing_happens() {
     let fx = Fixture::new();
