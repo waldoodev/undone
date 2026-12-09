@@ -3,12 +3,15 @@
 # the linter once.
 #
 # The Mac jobs run on GitHub's Intel Macs. Its Apple-chip Macs sometimes wait a
-# long time in a queue; the Apple-chip program is built and tested by the
-# release workflow.
+# long time in a queue; the Apple-chip program is built by the release
+# workflow and run there on an Apple-chip Mac when one is free.
 name: ci
 
 on:
   push:
+    # Branches only: a version tag starts the release workflow, which runs
+    # the tests itself.
+    branches: ["**"]
     paths-ignore: ["**.md", "docs/**", "LICENSE"]
   pull_request:
     paths-ignore: ["**.md", "docs/**", "LICENSE"]

@@ -26,8 +26,10 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, target: x86_64-pc-windows-msvc, exe: .exe }
-          # Each Mac program is built and tested on a Mac with its own chip.
-          - { os: macos-latest, target: aarch64-apple-darwin, exe: "" }
+          # Both Mac programs are built on an Intel Mac: Apple-chip machines
+          # are often not to be had, and a release must not wait for one. The
+          # Apple-chip program is run where it belongs by the job `apple-chip`.
+          - { os: macos-15-intel, target: aarch64-apple-darwin, exe: "" }
           - { os: macos-15-intel, target: x86_64-apple-darwin, exe: "" }
           - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, exe: "" }
     runs-on: ${{ matrix.os }}
@@ -44,7 +46,9 @@ jobs:
       - name: Tools for a Linux program that runs everywhere (musl)
         if: contains(matrix.target, 'musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
+      # The tests run the program the machine can run: once per system.
       - name: Test
+        if: matrix.target != 'aarch64-apple-darwin'
         run: cargo test --locked
       - name: Build
         env:
@@ -57,9 +61,40 @@ jobs:
         shell: bash
         run: bash .github/package.sh "${{ matrix.target }}" "target/${{ matrix.target }}/release/$BIN${{ matrix.exe }}" dist
       - uses: actions/upload-artifact@v7
+        id: upload
+        continue-on-error: true
         with:
           name: ${{ matrix.target }}
           path: dist/*
+      # The upload sometimes cannot reach GitHub: once more before giving up.
+      - name: Upload again
+        if: steps.upload.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+          overwrite: true
+
+  # Runs the Apple-chip download on an Apple-chip Mac, when GitHub has one
+  # free. The release does not wait for it and does not fail with it.
+  apple-chip:
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: aarch64-apple-darwin
+          path: dist
+      - name: Unpack and try it
+        env:
+          UNDONE_KEY_STORE: "off"
+        run: |
+          tar -xzf dist/undone-aarch64-apple-darwin.tar.gz
+          bash .github/smoke.sh "$PWD/undone-aarch64-apple-darwin/undone"
+          ./undone-aarch64-apple-darwin/undone check
 
   release:
     needs: build

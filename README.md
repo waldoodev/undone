@@ -36,7 +36,7 @@ What you had before is kept. To get it back: undone redo
 - An agent that undoes its own work in one call instead of rewriting files by hand. I measured what that saves, [see below](#undo-that-measured).
 - Optional: a second model that checks whether the agent did what you asked or wandered off. [Why I added that](#did-the-agent-stay-on-task-experimental).
 
-> **This is early.** I build it and test it by hand on Windows. Linux and macOS run the same tests in CI. Try it on a copy of a project before you trust it with real work.
+> **This is early.** I build it and test it by hand on Windows. Linux and macOS (on Intel Macs) run the same tests in CI; the Apple-chip Mac program is built from the same code and has had less testing. Try it on a copy of a project before you trust it with real work.
 
 ## "Undo that", measured
 
