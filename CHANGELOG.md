@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (not released yet)
+## 0.1.0 (2026-12-09)
 
 The first version.
 
@@ -11,6 +11,7 @@ The first version.
 - Newer versions: Undone looks once a day whether one is out (one small file from the release page, nothing about you is sent) and says so in the window and in `undone status`. `undone update` installs it, with the same checks as the installer; `undone update auto` lets it install by itself, `undone update off` stops the looking.
 - The Windows program needs nothing else installed (the C runtime is built in).
 - A Windows user name with a space in it ("Ann Lee"): the command lines Undone writes for agents name the program by the short path Windows keeps for it, so they run in PowerShell, cmd and bash alike. PowerShell does not run a line that begins with a quoted path.
+- `undone check`: a live test (it records, undoes and redoes changes in a scratch folder, never in a project) and a list of what is still to do before everything works as said: an agent session to start anew, an app to quit and open again, a new terminal for the PATH, Codex hooks to approve, the optional Jev key. The setup tells an AI agent to run it before it says "done", and again in its next session.
 - The first time, `undone` begins with a setup inside the window: pick the project folder, tick the AI agents (the ones found on the computer are ticked already), and it protects the folder and connects them. `undone setup [dir]` opens it again for one more project.
 - Undone watches all the time, in the background: every saved version is kept, also with the window closed. The window, any command and every AI agent hook start the watcher when it is not running (not for runs held to a sandbox). `undone watch on|off|status`.
 - The watcher can start when you sign in to the computer, so changes are recorded from the first minute. It is your choice: the first-time setup asks once, in a step of its own that only a yes or a no gets past, and an AI agent that runs the setup is told to ask you and to switch nothing on by itself. `undone startup on|off|status` changes it later. A yes writes one entry: among the current user's startup programs on Windows, a launch agent on macOS, an autostart file on Linux. `undone watch off` still wins: with watching switched off, nothing is started.

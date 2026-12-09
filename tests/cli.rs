@@ -807,6 +807,7 @@ fn setup_without_a_terminal_does_everything_in_one_go() {
     if std::env::var_os("TYPESAFE_API_KEY").is_none() {
         assert!(
             run.out.contains("Tell the person")
+                && run.out.contains("First run `undone check`")
                 && run
                     .out
                     .contains("run `undone ai setup jev` in your own terminal")
@@ -1268,4 +1269,52 @@ fn a_development_build_refuses_to_start_without_a_sandbox() {
     let err = String::from_utf8_lossy(&output.stderr);
     assert!(err.contains("only works inside a sandbox folder"), "{err}");
     assert!(!fx.data.exists(), "nothing may be created");
+}
+
+#[test]
+fn check_is_a_live_test_and_says_what_is_still_to_do() {
+    let fx = Fixture::new();
+    fx.write("a.txt", "one\n");
+    let scratch_left = || {
+        std::fs::read_dir(&fx.sandbox).unwrap().any(|entry| {
+            entry
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with("undone-check-")
+        })
+    };
+
+    // Before any setup: the program itself is tried for real, and the
+    // folder is named as not protected.
+    let before = undone(&fx, &["check"]);
+    assert_eq!(before.code, 0, "{}", before.err);
+    assert!(
+        before.out.contains("Live test:      passed")
+            && before.out.contains("is NOT protected")
+            && before.out.contains("Still to do")
+            && before.out.contains("undone ai setup jev"),
+        "{}",
+        before.out
+    );
+    assert!(!scratch_left(), "the scratch folder must be gone again");
+
+    // In a protected project: nothing about protecting is left to do, and
+    // the live test added nothing to the project's own history.
+    ok(&fx, &["protect", "."]);
+    let report: serde_json::Value = serde_json::from_str(&ok(&fx, &["--json", "check"])).unwrap();
+    assert_eq!(report["live_test"], true, "{report}");
+    assert_eq!(report["protected"], true, "{report}");
+    assert!(
+        report["to_do"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|line| !line.as_str().unwrap().contains("is not protected")),
+        "{report}"
+    );
+    let status: serde_json::Value = serde_json::from_str(&ok(&fx, &["--json", "status"])).unwrap();
+    assert_eq!(status["points"], 1);
+    assert_eq!(fx.read("a.txt"), "one\n");
+    assert!(!scratch_left());
 }

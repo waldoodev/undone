@@ -16,7 +16,7 @@ mod guard;
 mod hooks;
 mod rules;
 
-pub use apps::{ALL_APPS, App, found_apps};
+pub use apps::{ALL_APPS, App, app_connected, found_apps};
 pub use connect::{
     connect, connect_everywhere, connect_rules, connected_everywhere, disconnect,
     disconnect_everywhere, set_up, set_up_each, sync_everywhere,

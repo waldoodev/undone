@@ -199,6 +199,20 @@ pub fn add_app(history: &History, app: App, dir: &Path, launch: &Launch) -> Resu
     Ok(path)
 }
 
+/// Whether the app has our entry for the project in `dir`.
+pub fn app_connected(app: App, dir: &Path) -> bool {
+    app.settings_file(dir)
+        .filter(|path| path.is_file())
+        .and_then(|path| read_object(&path).ok())
+        .and_then(|object| {
+            object
+                .get(servers_key(app))
+                .and_then(Value::as_object)
+                .map(|servers| servers.contains_key(&entry_name(app, dir)))
+        })
+        .unwrap_or(false)
+}
+
 /// Takes our entry for the project in `dir` back out. True if there was one.
 pub fn remove_app(history: &History, app: App, dir: &Path) -> Result<Option<PathBuf>> {
     let Some(path) = app.settings_file(dir) else {

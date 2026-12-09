@@ -53,6 +53,8 @@ pub(super) enum Command {
         #[arg(long)]
         anyway: bool,
     },
+    /// A live test: records, undoes and redoes changes in a scratch folder, then says what works here and what is still to do (what to start anew included).
+    Check,
     /// Show what is protected and how much space the history uses.
     Status,
     /// Record a save point now. With a name it is a version you can find and go back to: undone mark "before the redesign"

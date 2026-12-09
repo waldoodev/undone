@@ -172,6 +172,7 @@ pub(super) fn connect(
     }
     if super::views::at_a_terminal() {
         println!("To undo a whole task afterwards: undone undo --task");
+        println!("To test it live, and see what still has to be started anew: undone check");
     }
     Ok(())
 }
@@ -180,11 +181,15 @@ pub(super) fn connect(
 fn tell_the_person(agents: bool, jev: bool, codex: bool, startup: bool) -> Vec<String> {
     let mut lines = vec![
         String::new(),
-        "AI agent: the setup is done. Tell the person, in your own words:".to_string(),
+        "AI agent: the setup is done, but do not say yet that it works. First run `undone check` in the project folder and read what it prints: \
+         a live test, and under \"Still to do\" what the person has to do or start anew before it works as said. Pass every one of those lines on. \
+         Do not open the window (`undone` with no command) or a terminal for the person: you cannot see what it shows, they type `undone` themselves."
+            .to_string(),
+        "Tell the person, in your own words:".to_string(),
     ];
     if agents {
         lines.push(
-            "- Start me again: from then on what I change in this project is recorded under my name, each request as one step, and \"undo that\" puts my work back."
+            "- Start me again (close this session and open a new one; an app: quit it fully and open it again). Only from then on is what I change in this project recorded under my name, each request as one step, and \"undo that\" puts my work back. Until then my changes are listed as YOU."
                 .to_string(),
         );
     }
@@ -214,6 +219,12 @@ fn tell_the_person(agents: bool, jev: bool, codex: bool, startup: bool) -> Vec<S
         );
         lines.push(
             "Do not ask for the key yourself, do not look for it in files, and do not run `undone ai setup jev` for them."
+                .to_string(),
+        );
+    }
+    if agents {
+        lines.push(
+            "In your next session, run `undone check` once more: your line must read \"connected, and it has reported its work\". If it still reads \"NOT heard from yet\", tell the person that your work is not recorded under your name yet."
                 .to_string(),
         );
     }

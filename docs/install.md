@@ -131,6 +131,7 @@ undone                 # the window: every step, what changed, undo with a key o
 undone tasks           # the agent's tasks and what each one changed
 undone undo --task     # put back everything the last task changed
 undone redo            # changed your mind: take the undo back
+undone check           # a live test, and what still has to be done or started anew
 ```
 
 Or tell the agent "undo that". It puts every file back in one step.
@@ -154,7 +155,8 @@ undone ai guard warn       # or check every task by itself when the agent stops
 | Clicks do nothing | Inside tmux, switch the mouse on: `set -g mouse on`. Every button also has a key, shown in (brackets) |
 | "command not found" | The folder with `undone` is not on your PATH yet (step 2), or the terminal was opened before you changed it |
 | macOS: "cannot be opened because the developer cannot be verified" | `xattr -d com.apple.quarantine ~/.local/bin/undone` |
-| An agent does not take save points | Run `undone connect` in the project folder again and start the agent anew; `undone tasks` shows whether its tasks arrive |
+| An agent does not take save points, or its work is listed as `YOU` | A session that was open before the setup does not know Undone: close it and start the agent anew (an app: quit it fully). `undone check` says which agent Undone has not heard from yet. If that does not help: `undone connect` in the project folder again |
+| The window stays on the screen under the command line | The window could not give the screen back, which happens when it is ended from outside instead of with `q`. Close that terminal tab and open a new one; nothing is lost |
 
 ## Remove it
 
@@ -180,8 +182,9 @@ If you are an AI agent and the person asks you to set up Undone:
 
    If they only asked you to set it up, ask before you download and run anything. A terminal that was open before the install may not find `undone` yet: use the full path the installer printed.
 2. Set the project up in one go: `undone setup <project folder> --agent <claude|codex|gemini>`. It protects the folder and connects you, and asks nothing. Any other agent: `undone setup <project folder> --agent any`, then read the rules it wrote at the end of `AGENTS.md` and follow them. Add `--json` to get what was done as a list.
-3. The setup ends with what to tell the person (start you anew, how to open the window, and, if Jev is not set up, how they add its key themselves). Tell them. It may also end with one question for them: whether Undone should start by itself when they sign in to the computer. Ask it, and run `undone startup on` only if they say yes. That choice is theirs: never switch it on unasked. Claude Code, Codex CLI and Gemini CLI call Undone by themselves from the next session on. Any other agent, at the start of each request: `undone task "<the request>" --agent <your name>`.
-4. When the person asks you to undo your work: the `undo_changes` tool if you have it, else `undone undo --task`. Once.
+3. Test it live before you say it works: `undone check`, in the project folder. It records, undoes and redoes changes in a scratch folder, and lists under "Still to do" what the person has to do or start anew before everything works as said (you, an app, a terminal). Read it and pass every line on. Do not open the window (`undone` with no command) or a terminal for the person: you cannot see what it shows.
+4. The setup ends with what to tell the person (start you anew, how to open the window, and, if Jev is not set up, how they add its key themselves). Tell them. In your next session run `undone check` again: your line must read "connected, and it has reported its work". It may also end with one question for them: whether Undone should start by itself when they sign in to the computer. Ask it, and run `undone startup on` only if they say yes. That choice is theirs: never switch it on unasked. Claude Code, Codex CLI and Gemini CLI call Undone by themselves from the next session on. Any other agent, at the start of each request: `undone task "<the request>" --agent <your name>`.
+5. When the person asks you to undo your work: the `undo_changes` tool if you have it, else `undone undo --task`. Once.
 
 Several projects in one folder: `undone setup <that folder> --each --agent <name>` makes each folder in it a project of its own.
 

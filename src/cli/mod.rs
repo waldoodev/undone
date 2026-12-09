@@ -4,6 +4,7 @@
 mod agent;
 mod ai;
 mod args;
+mod check;
 mod output;
 mod paths;
 mod relay;
@@ -87,6 +88,7 @@ pub fn main() -> ExitCode {
             command,
             Command::Ui { .. }
                 | Command::Setup { .. }
+                | Command::Check
                 | Command::Web { .. }
                 | Command::Mcp { .. }
                 | Command::Watch { .. }
@@ -159,6 +161,7 @@ fn run(cli: &Cli, command: &Command) -> Result<ExitCode, String> {
             anyway,
         } => save_points::protect(&ctx, dir, excludes, *anyway)?,
         Command::Status => save_points::status(&ctx)?,
+        Command::Check => return check::check(&ctx),
         Command::Mark { name, label, agent } => save_points::mark(
             &ctx,
             name.clone().or_else(|| label.clone()),

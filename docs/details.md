@@ -96,6 +96,7 @@ API keys are never written to disk. Undone only saves the name of the environmen
 |---|---|
 | `undone setup [dir] [--agent a] [--yes] [--each]` | Set a project up: in a terminal step by step, otherwise (or with `--yes` or `--agent`) in one go. `--each`: every folder inside `dir` becomes a project of its own |
 | `undone protect <dir> [--anyway]` | Start protecting a folder (`--anyway`: also a whole drive, the home folder or a system folder) |
+| `undone check` | A live test: it records, undoes and redoes changes in a scratch folder, then says what works on this computer and what is still to do, above all what has to be started anew |
 | `undone status` | What is protected, how much space the history uses, which AI agents report their work, and whether a newer version is out |
 | `undone mark ["name"]` | Make a save point now; with a name, a version you can go back to by that name |
 | `undone log` | List save points |
