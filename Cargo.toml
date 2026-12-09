@@ -2,7 +2,7 @@
 name = "undone"
 version = "0.1.0"
 edition = "2024"
-description = "An undo button for your files and your AI coding agents: see what changed, and put it back."
+description = "Let AI agents edit your code without fear: every change is recorded, even rm and git reset --hard, and any task can be undone in one command."
 license = "MIT"
 repository = "https://github.com/waldoodev/undone"
 readme = "README.md"

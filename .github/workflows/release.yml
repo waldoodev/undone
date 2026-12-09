@@ -26,8 +26,9 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, target: x86_64-pc-windows-msvc, exe: .exe }
+          # Each Mac program is built and tested on a Mac with its own chip.
           - { os: macos-latest, target: aarch64-apple-darwin, exe: "" }
-          - { os: macos-latest, target: x86_64-apple-darwin, exe: "" }
+          - { os: macos-15-intel, target: x86_64-apple-darwin, exe: "" }
           - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, exe: "" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -44,7 +45,6 @@ jobs:
         if: contains(matrix.target, 'musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - name: Test
-        if: matrix.target != 'x86_64-apple-darwin'
         run: cargo test --locked
       - name: Build
         env:
