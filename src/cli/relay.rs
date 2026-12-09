@@ -175,7 +175,8 @@ pub(super) fn ask(locations: &Locations, started_in: Option<PathBuf>) -> ExitCod
             "undone: this command runs in a sandbox that may not use Undone's history, and nothing outside the sandbox answered for it. \
              Either {} is not inside a project Undone protects (then name the project: undone -C \"<project folder>\" ...), \
              or Undone's background watcher is not running. Do not try again and do not look for another way. \
-             Tell the person: `undone watch on`, typed in their own terminal, starts the watcher; `undone status` lists the protected projects. \
+             Tell the person: `undone watch on`, typed in their own terminal, starts the watcher; `undone status` lists the protected projects; \
+             `undone startup on` makes the watcher start at every sign-in, if they want that. \
              Their files are safe either way.",
             display_path(&here.to_string_lossy())
         );
@@ -184,7 +185,8 @@ pub(super) fn ask(locations: &Locations, started_in: Option<PathBuf>) -> ExitCod
     eprintln!(
         "undone: this command runs in a sandbox that may not write Undone's history, and nothing outside the sandbox answered for it. \
          Do not try again and do not look for another way. Tell the person: Undone's background watcher is not running; \
-         `undone watch on`, typed in their own terminal, starts it. Their files are safe either way: every version is still on their disk."
+         `undone watch on`, typed in their own terminal, starts it, and `undone startup on` makes it start at every sign-in, if they want that. \
+         Their files are safe either way: every version is still on their disk."
     );
     ExitCode::from(1)
 }

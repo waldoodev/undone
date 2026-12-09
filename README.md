@@ -115,8 +115,9 @@ The first time, the window begins with a short setup:
 1. **Which project?** The folder you are in is offered first; any folder on any drive can be picked. A folder that holds several projects can be split: one project per folder in it.
 2. **Which AI agents?** The ones found on your computer are ticked already.
 3. **AI help (optional).** Explain uses the Claude or ChatGPT plan you already have, no key needed. For Jev, the sharper on-task check, there is a field to paste its key into; it is never shown and goes to the computer's key store.
+4. **Start at sign-in?** One question about the computer, asked once: should the watcher start by itself when you sign in, so changes are recorded from the first minute? Yes or no. Nothing is added to the computer unless you say yes.
 
-Then it saves a first copy and connects the agents. Three times enter, or three clicks. Later, `p` in the window switches between your projects, and `i` (AI help) shows the same AI step again: the place to paste the Jev key when an AI agent did the setup for you.
+Then it saves a first copy and connects the agents. Three times enter and one answer, or four clicks. Later, `p` in the window switches between your projects, and `i` (AI help) shows the same AI step again: the place to paste the Jev key when an AI agent did the setup for you.
 
 The same without the window, for scripts and for an AI agent that sets itself up:
 
@@ -189,6 +190,8 @@ Undone is not a replacement for git. It has no branches and no sharing, and it s
 ## What it does
 
 **Save points.** `undone protect <folder>` saves a first copy. After that a save point stores only what changed, and each version of a file is stored once, compressed. Undone also watches all the time, in the background: every saved version of every file is kept, a moment after it is written, also while the window is closed. Whatever runs Undone (the window, a command, an AI agent's hook) starts the watcher when it is not running, so after a restart it is back with the first use; what changed in between is kept as one version. `undone watch off` switches it off, `undone watch status` tells.
+
+**From the first minute, if you want.** The watcher can start by itself when you sign in to the computer. That is your choice: the setup asks once, and nothing is added to the computer unless you say yes. `undone startup on` and `undone startup off` change it later. On Windows it is one entry under *Startup apps*, on macOS one file in `~/Library/LaunchAgents`, on Linux one file in `~/.config/autostart`.
 
 **Undo, and undo the undo.** `undone undo` puts back the whole folder, one file (`--path`) or the state before an agent's task (`--task`). `--dry-run` shows what would happen first. Before an undo the current state is saved too, so `undone redo` brings it back. History is never rewritten.
 
@@ -350,6 +353,7 @@ API keys are never written to disk. Undone only saves the name of the environmen
 | `undone clean [--keep-days N] [--keep-last N] [--yes]` | Remove old save points and copies nobody needs any more. Without `--yes` it only shows what would go |
 | `undone forget <dir>` | Stop protecting a folder (the folder itself is not touched) |
 | `undone watch [on, off or status]` | Watching in the background (on by itself); with nothing, watch here in the terminal |
+| `undone startup [on, off or status]` | Start the watcher when you sign in to the computer. Off until you say so; the setup asks once |
 | `undone` / `undone ui` | The window, in the terminal (`p` picks the project, `v` lists a file's versions, `m` names a version) |
 | `undone web` | The same history in the browser |
 | `undone connect [--agent name]` / `disconnect` | Hook AI agents up (`any`: rules in AGENTS.md for every other agent), or take them back out |
@@ -386,6 +390,8 @@ A long history does not slow this down: with 10,000 save points, opening the his
 Your files and your history stay on your computer. There is no account, no server of ours and no telemetry.
 
 The history is a folder on your disk (`undone status` shows where). It holds copies of every protected file, your `.env` included, and what you asked your AI agent for. Treat it like the project itself: don't share it, and don't put it in a synced folder you would not put the project in.
+
+Whether the watcher starts when you sign in is yours to decide. Nothing is added to the computer's startup programs unless you say yes, and `undone startup off` takes it away again.
 
 Only these use the network:
 

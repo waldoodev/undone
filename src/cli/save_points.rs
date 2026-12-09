@@ -60,6 +60,8 @@ pub(super) fn status(ctx: &Context) -> Result<(), String> {
             )
         })
         .collect();
+    // Not for a run that is held to a sandbox: it starts nothing at sign-in.
+    let startup = undone::startup::Place::here(ctx.locations.sandbox.is_some());
     if ctx.json {
         let mut value = serde_json::to_value(&status).map_err(|error| error.to_string())?;
         if let Some(object) = value.as_object_mut() {
@@ -75,6 +77,9 @@ pub(super) fn status(ctx: &Context) -> Result<(), String> {
                 .collect();
             object.insert("agents".into(), list.into());
             object.insert("watching".into(), undone::watch::running(home).into());
+            if let Some(place) = &startup {
+                object.insert("starts_at_sign_in".into(), place.is_on().into());
+            }
         }
         print_json(&value);
         return Ok(());
@@ -114,6 +119,16 @@ pub(super) fn status(ctx: &Context) -> Result<(), String> {
             "not running right now (the next undone command starts it)"
         }
     );
+    if let Some(place) = &startup {
+        println!(
+            "At sign-in:     {}",
+            if place.is_on() {
+                "the watcher starts by itself (take it back: undone startup off)"
+            } else {
+                "the watcher does not start by itself (switch it on: undone startup on)"
+            }
+        );
+    }
     use undone::update::{self, Updates};
     let updates = update::mode(home);
     let version = match (update::known_newer(home), update::problem(home)) {

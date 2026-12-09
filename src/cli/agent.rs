@@ -136,6 +136,11 @@ pub(super) fn connect(
     // it gets, at the end, what to tell the person, in so many words. Above
     // all that a key is typed by the person, never pasted into the chat.
     let mut done = done;
+    // Whether Undone starts at sign-in is the person's to answer, and they
+    // have not been asked yet: nothing is switched on here.
+    let startup =
+        undone::startup::open_question(&ctx.locations.home, ctx.locations.sandbox.is_some())
+            .is_some();
     if !super::views::at_a_terminal() {
         let jev = history.config.decider.is_none();
         done.retain(|line| !(jev && line.starts_with("On task? works without Jev")));
@@ -143,12 +148,20 @@ pub(super) fn connect(
         let codex = chosen.contains(&agents::Agent::Codex)
             && agents::connected_everywhere(agents::Agent::Codex, &ctx.locations.launch)
             && agents::last_heard(&ctx.locations.home, agents::Agent::Codex).is_none();
-        done.extend(tell_the_person(!chosen.is_empty(), jev, codex));
-    } else if !chosen.is_empty() {
-        done.push(
-            "Start the agent anew (in any folder): what it changes in a protected project is recorded under its name, each request as one step you can undo."
-                .into(),
-        );
+        done.extend(tell_the_person(!chosen.is_empty(), jev, codex, startup));
+    } else {
+        if !chosen.is_empty() {
+            done.push(
+                "Start the agent anew (in any folder): what it changes in a protected project is recorded under its name, each request as one step you can undo."
+                    .into(),
+            );
+        }
+        if startup {
+            done.push(
+                "Undone does not start by itself when you sign in to this computer: it starts with the first undone command or AI agent task. To record from the first minute: undone startup on"
+                    .into(),
+            );
+        }
     }
     if ctx.json {
         print_json(&done);
@@ -164,7 +177,7 @@ pub(super) fn connect(
 }
 
 /// What an AI agent that ran the setup is to tell the person.
-fn tell_the_person(agents: bool, jev: bool, codex: bool) -> Vec<String> {
+fn tell_the_person(agents: bool, jev: bool, codex: bool, startup: bool) -> Vec<String> {
     let mut lines = vec![
         String::new(),
         "AI agent: the setup is done. Tell the person, in your own words:".to_string(),
@@ -185,6 +198,13 @@ fn tell_the_person(agents: bool, jev: bool, codex: bool) -> Vec<String> {
         "- To see every step and undo any of them: type `undone` in a terminal (`p` switches projects, `e` explains a step)."
             .to_string(),
     );
+    if startup {
+        lines.push(
+            "- One question, which is theirs to answer: \"Should Undone start by itself when you sign in to this computer? Then every change is recorded from the first minute, also before any agent or command has run. It adds Undone to the programs that start at sign-in; `undone startup off` takes it back.\" \
+             Ask it and wait for the answer. Only if they say yes, run `undone startup on`. If they say no, or do not answer, run nothing."
+                .to_string(),
+        );
+    }
     if jev {
         lines.push(
             "- Optional: Jev gives a sharper answer to \"did the AI stay on task?\". It needs an API key. \

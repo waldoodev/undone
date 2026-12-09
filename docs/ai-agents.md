@@ -43,6 +43,8 @@ With these rules a Codex whose hooks are not approved, started in the home folde
 
 Codex runs its commands in a sandbox that may write the project and nothing else; on Windows it may not even look into Undone's history folder. A command that finds the history shut leaves its request as a small file in the project (`.undone-tmp-relay/`, never part of a save point), the background watcher runs the same command outside the sandbox and leaves the answer next to it. Only `task`, `mark`, `diff`, `log`, `tasks`, `history`, `status`, `undo` and `redo` are passed on this way, and only for the history that is watched. With the watcher off (`undone watch off`) the command says so and tells the agent to tell you.
 
+That hand-over needs the watcher, and after the computer was switched on the watcher only runs once something has used Undone outside a sandbox: the window, a command of your own, an agent whose hooks run. A Codex whose hooks are not approved yet is not such a thing. If Codex is the first to work after you sign in, either type `undone` once, or let the watcher start at sign-in: `undone startup on` (the setup asks you once; it is off until you say yes).
+
 ## What the hooks do
 
 Each agent runs `undone hook <agent>` at the same five moments:

@@ -1010,6 +1010,115 @@ fn the_window_lists_every_version_of_a_file_and_keeps_named_versions() {
     assert!(log.contains("release 1"), "{log}");
 }
 
+/// Undone is started at sign-in only when the person says so: off until
+/// `undone startup on`, taken back by `off`. The setup that an AI agent
+/// runs switches nothing on: it passes the question on to the person.
+#[test]
+fn starting_at_sign_in_is_the_persons_choice() {
+    let fx = Fixture::new();
+    fx.write("a.txt", "one\n");
+    // A place of the test's own, never the system's: a registry key on
+    // Windows, a folder elsewhere.
+    let place = if cfg!(windows) {
+        format!("Software\\Undone-test-cli-{}", std::process::id())
+    } else {
+        fx.sandbox.join("at sign-in").to_string_lossy().into_owned()
+    };
+    let run = |args: &[&str], at: Option<&str>| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_undone"));
+        command
+            .arg("--sandbox")
+            .arg(&fx.sandbox)
+            .arg("--home")
+            .arg(&fx.data)
+            .args(args)
+            .current_dir(&fx.work)
+            .env_remove("UNDONE_SANDBOX")
+            .env_remove("UNDONE_HOME")
+            .env_remove("UNDONE_STARTUP_AT")
+            .stdin(Stdio::null());
+        if let Some(at) = at {
+            command.env("UNDONE_STARTUP_AT", at);
+        }
+        let output = command.output().unwrap();
+        (
+            output.status.code(),
+            String::from_utf8_lossy(&output.stdout).into_owned(),
+            String::from_utf8_lossy(&output.stderr).into_owned(),
+        )
+    };
+
+    // A run that is held to a sandbox changes nothing else on the computer.
+    let (code, _, err) = run(&["startup", "on"], None);
+    assert_eq!(code, Some(1));
+    assert!(err.contains("cannot be started at sign-in"), "{err}");
+    let (_, status, _) = run(&["status"], None);
+    assert!(!status.contains("At sign-in"), "{status}");
+    let (code, _, _) = run(&["startup", "on"], Some("off"));
+    assert_eq!(code, Some(1));
+
+    // The setup an AI agent runs: nothing is switched on, the question is
+    // handed to the person.
+    let (code, out, err) = run(&["setup", "--agent", "any"], Some(&place));
+    assert_eq!(code, Some(0), "{err}");
+    assert!(
+        out.contains("Should Undone start by itself when you sign in")
+            && out.contains("Only if they say yes, run `undone startup on`"),
+        "{out}"
+    );
+    let (_, said, _) = run(&["startup"], Some(&place));
+    assert!(said.contains("does not start by itself"), "{said}");
+    let (_, status, _) = run(&["status"], Some(&place));
+    assert!(
+        status.contains("At sign-in:     the watcher does not start by itself"),
+        "{status}"
+    );
+
+    // The person says yes.
+    let (code, said, err) = run(&["startup", "on"], Some(&place));
+    assert_eq!(code, Some(0), "{err}");
+    assert!(
+        said.contains("now starts by itself when you sign in")
+            && said.contains("undone startup off"),
+        "{said}"
+    );
+    let (_, status, _) = run(&["status"], Some(&place));
+    assert!(
+        status.contains("At sign-in:     the watcher starts by itself"),
+        "{status}"
+    );
+    let (_, json, _) = run(&["status", "--json"], Some(&place));
+    let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(value["starts_at_sign_in"], true, "{json}");
+    if !cfg!(windows) {
+        let entry = std::fs::read_dir(&place).unwrap().next().unwrap().unwrap();
+        let text = std::fs::read_to_string(entry.path()).unwrap();
+        assert!(text.contains("startup") && text.contains("--now"), "{text}");
+    }
+    // What the system runs at sign-in says nothing and never fails.
+    let (code, out, err) = run(&["startup", "--now"], Some(&place));
+    assert_eq!((code, out.as_str(), err.as_str()), (Some(0), "", ""));
+    // Answered: the setup does not bring it up again.
+    let (_, out, _) = run(&["setup", "--agent", "any"], Some(&place));
+    assert!(!out.contains("when you sign in"), "{out}");
+
+    // And takes it back.
+    let (code, said, _) = run(&["startup", "off"], Some(&place));
+    assert_eq!(code, Some(0));
+    assert!(said.contains("no longer starts when you sign in"), "{said}");
+    let (_, said, _) = run(&["startup", "off"], Some(&place));
+    assert!(said.contains("Nothing was changed"), "{said}");
+    let (_, json, _) = run(&["status", "--json"], Some(&place));
+    let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(value["starts_at_sign_in"], false, "{json}");
+    if cfg!(windows) {
+        // The test's own key goes too.
+        let _ = Command::new("reg")
+            .args(["delete", &format!("HKCU\\{place}"), "/f"])
+            .output();
+    }
+}
+
 /// `undone update --check` says whether a newer version is out, the
 /// status and the window say so afterwards, and the person decides whether
 /// Undone looks at all.

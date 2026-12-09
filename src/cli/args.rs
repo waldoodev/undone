@@ -117,6 +117,14 @@ pub(super) enum Command {
         #[arg(long, hide = true)]
         background: bool,
     },
+    /// Start the watcher by itself when you sign in to this computer, so changes are recorded from the first minute: `on`, `off` or `status`. It is off until you switch it on.
+    Startup {
+        #[arg(value_parser = ["on", "off", "status"])]
+        mode: Option<String>,
+        /// What the system runs at sign-in: starts the watcher and ends.
+        #[arg(long, hide = true, conflicts_with = "mode")]
+        now: bool,
+    },
     /// Open the Undone window in this terminal (also what `undone` alone does).
     Ui {
         /// Write one frame as an HTML file instead (for screenshots).

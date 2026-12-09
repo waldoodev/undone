@@ -230,8 +230,7 @@ pub fn start_background(launch: &crate::agents::Launch, home: &Path) -> bool {
 }
 
 /// One argument the way Windows programs take their command line apart.
-#[cfg(windows)]
-fn quoted(arg: &str) -> String {
+pub(crate) fn quoted(arg: &str) -> String {
     if !arg.is_empty() && !arg.contains([' ', '\t', '"']) {
         return arg.to_string();
     }

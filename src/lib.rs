@@ -9,6 +9,7 @@ pub mod engine;
 pub mod mcp;
 pub mod model;
 pub mod ontask;
+pub mod startup;
 pub mod store;
 pub mod tui;
 pub mod update;

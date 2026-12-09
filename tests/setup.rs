@@ -6,11 +6,25 @@ mod common;
 use common::Fixture;
 use std::path::Path;
 use undone::agents::{Agent, Launch};
+use undone::startup::Place;
 use undone::tui::{Start, snapshot_text_from};
 
 /// The window as it is after `keys`, started in `dir` on a computer that
 /// has the agents in `found`.
 fn screen(fx: &Fixture, dir: &Path, found: &[Agent], setup: bool, keys: &str) -> String {
+    screen_asking(fx, dir, found, setup, None, keys)
+}
+
+/// The same on a computer where the person is still to be asked whether
+/// Undone should start at sign-in (`startup`: where that would be written).
+fn screen_asking(
+    fx: &Fixture,
+    dir: &Path,
+    found: &[Agent],
+    setup: bool,
+    startup: Option<Place>,
+    keys: &str,
+) -> String {
     let text = |path: &Path| path.to_string_lossy().into_owned();
     let start = Start {
         dir: dir.to_path_buf(),
@@ -27,6 +41,7 @@ fn screen(fx: &Fixture, dir: &Path, found: &[Agent], setup: bool, keys: &str) ->
         apps: Vec::new(),
         plan: None,
         jev_key: false,
+        startup,
         setup,
     };
     snapshot_text_from(
@@ -172,6 +187,96 @@ fn the_setup_works_with_clicks_alone() {
     shows(&at(&keys), &["READY", "Codex: calls Undone by itself"]);
     assert!(fx.exists(".codex/hooks.json"));
     assert!(!fx.exists(".claude"));
+}
+
+/// Whether Undone starts at sign-in is asked, never decided for the
+/// person: a step of its own that only a yes or a no gets past, once per
+/// computer.
+#[test]
+fn the_setup_asks_before_anything_starts_at_sign_in() {
+    let fx = Fixture::new();
+    fx.write("a.txt", "one\n");
+    let place = Place::Autostart(fx.sandbox.join("autostart"));
+    let entry = fx.sandbox.join("autostart").join("undone.desktop");
+    let at = |keys: &str| screen_asking(&fx, &fx.work, &[], false, Some(place.clone()), keys);
+
+    // One step more, and the AI step is no longer the last one.
+    shows(&at(""), &["first-time setup: step 1 of 5"]);
+    shows(
+        &at("\n\n"),
+        &["AI HELP (OPTIONAL)", "step 3 of 5", "Next (enter)"],
+    );
+    let asked = at("\n\n\n");
+    shows(
+        &asked,
+        &[
+            "START AT SIGN-IN?",
+            "step 4 of 5",
+            "Should the watcher start by itself when you sign in to this computer?",
+            "One thing is written: the file",
+            "Nothing is added to the computer.",
+            "Yes, start at sign-in (y)",
+            "No (n)",
+            "Back (esc)",
+        ],
+    );
+    // Enter is no answer, and nothing was written or set up so far.
+    shows(
+        &at("\n\n\n\n"),
+        &["START AT SIGN-IN?", "Press y for yes or n for no."],
+    );
+    assert!(!entry.exists());
+    assert!(fx.open().root_for(&fx.work).is_none());
+    // Back goes to the step before.
+    shows(&at("\n\n\n\x1b"), &["AI HELP (OPTIONAL)"]);
+
+    // No: the project is set up, nothing is added to the computer, and the
+    // answer is kept.
+    let no = at("\n\n\nn");
+    shows(
+        &no,
+        &[
+            "READY",
+            "step 5 of 5",
+            "Now protecting",
+            "Not started at sign-in, as you chose",
+            "undone startup on",
+        ],
+    );
+    assert!(!entry.exists());
+    assert!(undone::startup::asked(&fx.data));
+
+    // The next project is not asked again: four steps, as before.
+    let other = fx.sandbox.join("other");
+    std::fs::create_dir(&other).unwrap();
+    let again = |keys: &str| screen_asking(&fx, &other, &[], true, Some(place.clone()), keys);
+    shows(&again(""), &["first-time setup: step 1 of 4"]);
+    shows(&again("\n\n"), &["AI HELP (OPTIONAL)", "Set it up (enter)"]);
+}
+
+#[test]
+fn a_yes_in_the_setup_starts_undone_at_sign_in() {
+    let fx = Fixture::new();
+    fx.write("a.txt", "one\n");
+    let place = Place::Autostart(fx.sandbox.join("autostart"));
+    let entry = fx.sandbox.join("autostart").join("undone.desktop");
+    let at = |keys: &str| screen_asking(&fx, &fx.work, &[], false, Some(place.clone()), keys);
+
+    // The answer can be clicked as well.
+    let mut keys = "\n\n\n".to_string();
+    keys += &click(&at(&keys), "Yes, start at sign-in");
+    shows(
+        &at(&keys),
+        &[
+            "READY",
+            "Undone starts by itself when you sign in to this computer.",
+            "undone startup off",
+        ],
+    );
+    let text = std::fs::read_to_string(&entry).unwrap();
+    assert!(text.contains("startup --now"), "{text}");
+    assert!(place.is_on());
+    assert!(undone::startup::asked(&fx.data));
 }
 
 #[test]

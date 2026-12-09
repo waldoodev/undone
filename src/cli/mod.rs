@@ -164,6 +164,7 @@ fn run(cli: &Cli, command: &Command) -> Result<ExitCode, String> {
         Command::Forget { dir } => save_points::forget(&ctx, dir)?,
 
         Command::Watch { mode, background } => views::watch(&ctx, mode.as_deref(), *background)?,
+        Command::Startup { mode, now } => views::startup(&ctx, mode.as_deref(), *now)?,
         Command::Ui { snapshot: None, .. } => views::window(&ctx, None)?,
         Command::Ui {
             snapshot: Some(out),

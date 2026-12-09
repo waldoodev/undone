@@ -64,4 +64,21 @@ done
 [ "$saved" = yes ] || fail "the watcher did not save a new file within 20 seconds"
 "$undone" watch off > /dev/null
 
+echo "== starting at sign-in: off until asked for, and taken back again"
+# A place of the test's own, never the system's: a registry key on Windows,
+# a folder elsewhere.
+case "$(uname -s)" in
+    MINGW* | MSYS* | CYGWIN*) export UNDONE_STARTUP_AT="Software\\Undone-smoke-$$" ;;
+    *) export UNDONE_STARTUP_AT="$work/at-sign-in" ;;
+esac
+"$undone" startup | grep -q "does not start by itself" || fail "it starts at sign-in without being asked"
+"$undone" startup on | grep -q "now starts by itself" || fail "startup on did not say so"
+"$undone" status | grep -q "the watcher starts by itself" || fail "the status does not say that it starts at sign-in"
+"$undone" startup --now || fail "what the system runs at sign-in failed"
+"$undone" startup off | grep -q "no longer starts" || fail "startup off did not take it back"
+"$undone" startup | grep -q "does not start by itself" || fail "it still starts at sign-in"
+case "$UNDONE_STARTUP_AT" in
+    Software*) reg delete "HKCU\\$UNDONE_STARTUP_AT" //f > /dev/null 2>&1 || true ;;
+esac
+
 echo "ALL OK"

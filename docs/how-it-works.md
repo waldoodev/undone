@@ -96,6 +96,7 @@ src/
   tui/             the window in the terminal
   web/             the same history as a local web page
   watch.rs         records every saved version while it runs
+  startup.rs       starting the watcher at sign-in, when the person said yes
   agents/          hooks and settings files for Claude Code, Codex and Gemini CLI
   mcp.rs           the tool server agents talk to
   ai.rs            Explain: talking to chat models

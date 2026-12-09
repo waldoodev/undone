@@ -10,6 +10,7 @@ use super::theme::{CYAN, DIM, GREEN, HOVER, ORANGE, PANEL, SELECT, TEXT, YELLOW,
 use super::{App, Cmd, Focus, Hit};
 use crate::agents::{self, ALL_AGENTS, ALL_APPS, Agent, App as Tool, Launch};
 use crate::engine::{Error, History, Result, display_path};
+use crate::startup::Place;
 use ratatui::Frame;
 use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Layout, Rect};
@@ -37,6 +38,10 @@ pub struct Start {
     pub plan: Option<String>,
     /// A key for Jev is in the environment or the key store.
     pub jev_key: bool,
+    /// Where this computer keeps what it starts at sign-in, while the
+    /// person is still to be asked whether Undone should be one of them.
+    /// `None`: there is nothing to ask (answered already, or not possible).
+    pub startup: Option<Place>,
     /// Open the setup even when something is protected already.
     pub setup: bool,
 }
@@ -47,6 +52,8 @@ enum Stage {
     Agents,
     /// The AI help that is optional: Explain and the on-task check.
     Ai,
+    /// One question about the computer: start the watcher at sign-in?
+    Startup,
     Working,
     Done,
 }
@@ -137,6 +144,11 @@ pub(super) struct Setup {
     jev: bool,
     /// The Jev key as typed or pasted in the AI step. Never shown.
     key: String,
+    /// The question "start at sign-in?" is still open: asked in a step of
+    /// its own, about this place.
+    startup: Option<Place>,
+    /// The person's answer to it.
+    at_sign_in: Option<bool>,
     /// The work of the last step, while it runs.
     working: Option<Receiver<Result<Vec<String>>>>,
     /// What was done, in plain words.
@@ -157,8 +169,18 @@ impl Setup {
                 "Now tick the AI agents that work in this project.".into(),
                 CYAN,
             ),
+            Stage::Ai if self.startup.is_some() => (
+                "Almost done: the AI help. Explain says what a step did; Jev checks whether an agent stayed on task."
+                    .into(),
+                CYAN,
+            ),
             Stage::Ai => (
                 "Last question: the AI help. Explain says what a step did; Jev checks whether an agent stayed on task."
+                    .into(),
+                CYAN,
+            ),
+            Stage::Startup => (
+                "Last question, about this computer: should Undone start by itself when you sign in?"
                     .into(),
                 CYAN,
             ),
@@ -204,7 +226,7 @@ impl Setup {
         let (at, last, step) = match self.stage {
             Stage::Folder => (&mut self.cursor, folders.saturating_sub(1), 2),
             Stage::Agents => (&mut self.choice, agents.saturating_sub(1), 1),
-            Stage::Ai | Stage::Working | Stage::Done => return,
+            Stage::Ai | Stage::Startup | Stage::Working | Stage::Done => return,
         };
         *at = if down {
             (*at + step).min(last)
@@ -394,6 +416,11 @@ impl App {
                 .or(start.plan),
             jev: self.decider.is_some() || start.jev_key,
             key: String::new(),
+            // Asked once: not again for the next project.
+            startup: start
+                .startup
+                .filter(|place| !place.is_on() && !crate::startup::asked(&self.home)),
+            at_sign_in: None,
             working: None,
             done: Vec::new(),
             failed: None,
@@ -549,7 +576,15 @@ impl App {
                 self.setup_tick(index);
             }
             (Cmd::SetUp, Stage::Agents) => setup.stage = Stage::Ai,
+            (Cmd::SetUp, Stage::Ai) if setup.startup.is_some() => setup.stage = Stage::Startup,
             (Cmd::SetUp, Stage::Ai) => self.setup_work(),
+            // The answer to "start at sign-in?": only a yes or a no goes on.
+            (Cmd::Yes | Cmd::No, Stage::Startup) => {
+                setup.at_sign_in = Some(cmd == Cmd::Yes);
+                self.setup_work();
+            }
+            (Cmd::SetUp, Stage::Startup) => self.say("Press y for yes or n for no.", YELLOW),
+            (Cmd::Back, Stage::Startup) => setup.stage = Stage::Ai,
             (Cmd::Back, Stage::Ai) => setup.stage = Stage::Agents,
             (Cmd::Back, Stage::Agents) => setup.stage = Stage::Folder,
             (Cmd::Back, Stage::Done) if setup.failed.is_some() => setup.stage = Stage::Agents,
@@ -609,6 +644,8 @@ impl App {
         let (anyway, each) = (setup.anyway, setup.each);
         // The key leaves the window's memory here and goes to the key store.
         let key = std::mem::take(&mut setup.key);
+        // What the person answered to "start at sign-in?", if they were asked.
+        let at_sign_in = setup.startup.clone().zip(setup.at_sign_in);
         let (sender, receiver) = mpsc::channel();
         std::thread::spawn(move || {
             let outcome = History::open(&home, sandbox.as_deref()).and_then(|mut history| {
@@ -616,11 +653,15 @@ impl App {
                     crate::ai::save_key(crate::ai::JEV_KEY, &key)?;
                 }
                 history.anyway = anyway;
-                if each {
-                    agents::set_up_each(&mut history, &dir, &launch, &chosen, &apps, rules)
+                let mut lines = if each {
+                    agents::set_up_each(&mut history, &dir, &launch, &chosen, &apps, rules)?
                 } else {
-                    agents::set_up(&mut history, &dir, &launch, &chosen, &apps, rules)
+                    agents::set_up(&mut history, &dir, &launch, &chosen, &apps, rules)?
+                };
+                if let Some((place, yes)) = &at_sign_in {
+                    lines.push(crate::startup::answer(&home, place, &launch, *yes));
                 }
+                Ok(lines)
             });
             let _ = sender.send(outcome);
         });
@@ -692,6 +733,19 @@ impl App {
             self.setup_command(cmd);
             return;
         }
+        // A question that takes a yes or a no, nothing else.
+        if setup.stage == Stage::Startup {
+            let cmd = match code {
+                KeyCode::Char('y' | 'Y') => Cmd::Yes,
+                KeyCode::Char('n' | 'N') => Cmd::No,
+                KeyCode::Enter => Cmd::SetUp,
+                KeyCode::Esc | KeyCode::Left | KeyCode::Backspace => Cmd::Back,
+                KeyCode::Char('q') => Cmd::Quit,
+                _ => return,
+            };
+            self.setup_command(cmd);
+            return;
+        }
         let (folders, agents) = (setup.entries(), setup.choices.len());
         let (at, last) = match setup.stage {
             Stage::Folder => (&mut setup.cursor, folders.saturating_sub(1)),
@@ -747,17 +801,20 @@ impl App {
         let rows = place_buttons(&left, &right, area.width).1;
         let [body, bar] =
             Layout::vertical([Constraint::Min(6), Constraint::Length(rows + 1)]).areas(area);
+        // One step more while the question about sign-in is still open.
+        let last = if setup.startup.is_some() { '5' } else { '4' };
         let (number, title) = match setup.stage {
             Stage::Folder => ('1', "WHICH PROJECT?"),
             Stage::Agents => ('2', "WHICH AI AGENTS?"),
             Stage::Ai => ('3', "AI HELP (OPTIONAL)"),
-            Stage::Working => ('4', "SETTING UP"),
-            Stage::Done if setup.failed.is_some() => ('4', "THAT DID NOT WORK"),
-            Stage::Done => ('4', "READY"),
+            Stage::Startup => ('4', "START AT SIGN-IN?"),
+            Stage::Working => (last, "SETTING UP"),
+            Stage::Done if setup.failed.is_some() => (last, "THAT DID NOT WORK"),
+            Stage::Done => (last, "READY"),
         };
         let block = panel(Some(number), title, true).title(
             Line::from(Span::styled(
-                format!(" first-time setup: step {number} of 4 "),
+                format!(" first-time setup: step {number} of {last} "),
                 Style::new().fg(DIM),
             ))
             .right_aligned(),
@@ -773,6 +830,7 @@ impl App {
             Stage::Folder => self.draw_picker(frame, room, &mut setup),
             Stage::Agents => self.draw_choices(frame, room, &setup),
             Stage::Ai => draw_ai(frame, room, &setup, self.tick),
+            Stage::Startup => draw_startup(frame, room, &setup),
             Stage::Working => draw_working(frame, room, &setup, self.tick),
             Stage::Done => draw_done(frame, room, &setup),
         }
@@ -1083,8 +1141,20 @@ impl Setup {
                 left.push(("Back", "esc", TEXT, false, Cmd::Back));
                 " Click a line to tick it. Agents can be added or taken out later: undone connect, undone disconnect"
             }
+            Stage::Startup => {
+                // Two answers of the same weight: neither is the default.
+                left.push(("Yes, start at sign-in", "y", GREEN, true, Cmd::Yes));
+                left.push(("No", "n", YELLOW, true, Cmd::No));
+                left.push(("Back", "esc", TEXT, false, Cmd::Back));
+                " Asked once. Change it any time: undone startup on, undone startup off"
+            }
             Stage::Ai => {
-                left.push(("Set it up", "enter", GREEN, true, Cmd::SetUp));
+                let next = if setup.startup.is_some() {
+                    "Next"
+                } else {
+                    "Set it up"
+                };
+                left.push((next, "enter", GREEN, true, Cmd::SetUp));
                 left.push(("Back", "esc", TEXT, false, Cmd::Back));
                 if !setup.jev {
                     // Letters go into the key field here.
@@ -1211,6 +1281,55 @@ pub(super) fn ai_lines(
         }
     }
     lines
+}
+
+/// The question about the computer: should the watcher start when the
+/// person signs in? What each answer means, and what a yes writes where.
+fn draw_startup(frame: &mut Frame, area: Rect, setup: &Setup) {
+    let width = area.width as usize;
+    let text = |words: &str, color: Color| -> Vec<Line<'static>> {
+        wrap_words(words, width)
+            .into_iter()
+            .map(|line| plain(line, color))
+            .collect()
+    };
+    let mut lines = vec![Line::from("")];
+    lines.extend(text(
+        "Undone records changes while its watcher runs. The watcher is started by whatever uses \
+         Undone first: this window, a command, an AI agent that reports its work. After you \
+         switch the computer on, that can be a while.",
+        TEXT,
+    ));
+    lines.push(Line::from(""));
+    lines.push(bold(
+        "Should the watcher start by itself when you sign in to this computer?",
+        CYAN,
+    ));
+    lines.push(Line::from(""));
+    lines.push(bold("YES", GREEN));
+    lines.extend(text(
+        "  Every change is recorded from the first minute, also before any agent or command has run.",
+        TEXT,
+    ));
+    let adds = match &setup.startup {
+        Some(Place::RunKey(_)) => {
+            "  Undone is added to the programs Windows starts at sign-in: you will find it under \
+             Startup apps (Task Manager, or Settings > Apps > Startup). A console window may \
+             blink for a moment at sign-in."
+                .to_string()
+        }
+        Some(place) => format!("  One thing is written: {}.", place.words()),
+        None => String::new(),
+    };
+    lines.extend(text(&adds, DIM));
+    lines.push(Line::from(""));
+    lines.push(bold("NO", YELLOW));
+    lines.extend(text(
+        "  Nothing is added to the computer. The watcher starts with the first Undone command or \
+         AI agent task; what changed before that is saved then, as one step.",
+        TEXT,
+    ));
+    frame.render_widget(Paragraph::new(lines), area);
 }
 
 fn draw_working(frame: &mut Frame, area: Rect, setup: &Setup, tick: u64) {

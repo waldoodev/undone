@@ -1,7 +1,7 @@
 //! The commands that stay open: the watcher, the window in the terminal and
 //! the timeline in the browser.
 
-use super::output::print_point;
+use super::output::{print_json, print_point};
 use super::paths::current_dir;
 use super::{Context, text};
 use std::io::{IsTerminal, Write};
@@ -72,6 +72,67 @@ pub(super) fn watch(ctx: &Context, mode: Option<&str>, background: bool) -> Resu
         }
     };
     undone::watch::watch(&ctx.opener(), &Default::default(), &stop, &mut on_point).map_err(text)
+}
+
+/// `undone startup`: whether the system starts the watcher when the person
+/// signs in. Only ever switched on by the person: here, or by their answer
+/// in the setup.
+pub(super) fn startup(ctx: &Context, mode: Option<&str>, now: bool) -> Result<(), String> {
+    // At sign-in: the watcher was started on the way here (`keep_watching`
+    // runs before every command), and there is nobody to tell.
+    if now {
+        return Ok(());
+    }
+    let home = &ctx.locations.home;
+    let Some(place) = undone::startup::Place::here(ctx.locations.sandbox.is_some()) else {
+        return Err(
+            "this run changes nothing on the computer outside its own folders (a sandbox, or UNDONE_STARTUP_AT=off), so it cannot be started at sign-in"
+                .into(),
+        );
+    };
+    let said = match mode {
+        Some("on") => {
+            place.switch_on(&ctx.locations.launch).map_err(text)?;
+            undone::startup::remember(home, true);
+            let mut said = format!(
+                "Undone now starts by itself when you sign in to this computer, so changes are recorded from the first minute. {}. Take it back: undone startup off",
+                sentence(&place.words())
+            );
+            if undone::watch::switched_off(home) {
+                said.push_str("\nWatching is switched off right now, so nothing is started until you switch it on: undone watch on");
+            }
+            said
+        }
+        Some("off") => {
+            let was = place.switch_off().map_err(text)?;
+            undone::startup::remember(home, false);
+            if was {
+                "Undone no longer starts when you sign in. It starts with the first undone command or AI agent task. On again: undone startup on".to_string()
+            } else {
+                "Undone was not set to start when you sign in. Nothing was changed.".to_string()
+            }
+        }
+        _ if place.is_on() => format!(
+            "At sign-in: Undone starts by itself. {}. Take it back: undone startup off",
+            sentence(&place.words())
+        ),
+        _ => "At sign-in: Undone does not start by itself. It starts with the first undone command or AI agent task. Switch it on: undone startup on".to_string(),
+    };
+    if ctx.json {
+        print_json(&serde_json::json!({ "starts_at_sign_in": place.is_on(), "said": said }));
+    } else {
+        println!("{said}");
+    }
+    Ok(())
+}
+
+/// With a capital letter in front.
+fn sentence(text: &str) -> String {
+    let mut letters = text.chars();
+    match letters.next() {
+        Some(first) => first.to_uppercase().chain(letters).collect(),
+        None => String::new(),
+    }
 }
 
 /// Starts the background watcher, unless it runs already, was switched
@@ -147,6 +208,10 @@ fn start(ctx: &Context, setup_at: Option<&Path>) -> Result<Start, String> {
         apps: undone::agents::found_apps(),
         plan: undone::ai::plan_found().map(|settings| undone::ai::where_it_runs(&settings)),
         jev_key: undone::ai::key_for(undone::ai::JEV_KEY).is_some(),
+        startup: undone::startup::open_question(
+            &ctx.locations.home,
+            ctx.locations.sandbox.is_some(),
+        ),
         setup: setup_at.is_some(),
     })
 }

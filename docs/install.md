@@ -88,6 +88,16 @@ undone protect .
 
 From now on every saved version of every file is kept: Undone watches in the background by itself, and an AI agent's task is one version of its own on top. `undone watch status` tells whether the watcher runs; `undone watch off` switches it off.
 
+After the computer was switched on, the watcher starts with the first thing that uses Undone: the window, a command, an AI agent that reports its work. To have it running from the moment you sign in:
+
+```
+undone startup on       # start the watcher when I sign in to this computer
+undone startup off      # take that back
+undone startup          # which of the two it is
+```
+
+It is off until you switch it on; the setup in the window asks once, and only a yes adds anything. What a yes writes: on Windows one entry among your startup programs (you see it under *Startup apps* in Task Manager; a console window may blink for a moment at sign-in), on macOS the file `~/Library/LaunchAgents/io.github.waldoodev.undone.plist`, on Linux the file `~/.config/autostart/undone.desktop` (read by desktops that follow the autostart standard: GNOME, KDE, Xfce and others; not by a bare window manager or a login over SSH). None of it needs administrator rights.
+
 Undone refuses whole drives, your home folder and system folders. Protect the folders you work in.
 
 ## 4. Connect your AI agents
@@ -147,6 +157,7 @@ undone disconnect --everywhere   # the hooks and rules out of your agents' own s
 undone disconnect                # in each connected project: what connect wrote there
 undone status                    # shows where the history folder is
 undone watch off                 # stop the watcher in the background
+undone startup off               # if you had it start at sign-in: take that entry away
 ```
 
 Then delete the history folder `status` showed (all saved versions are in it; your projects are not touched) and the program itself: `~/.local/bin/undone` on macOS and Linux, the folder `%LOCALAPPDATA%\Programs\Undone` on Windows. On Windows also take that folder out of your PATH (*Edit environment variables for your account*, as in step 2).
@@ -163,7 +174,7 @@ If you are an AI agent and the person asks you to set up Undone:
 
    If they only asked you to set it up, ask before you download and run anything. A terminal that was open before the install may not find `undone` yet: use the full path the installer printed.
 2. Set the project up in one go: `undone setup <project folder> --agent <claude|codex|gemini>`. It protects the folder and connects you, and asks nothing. Any other agent: `undone setup <project folder> --agent any`, then read the rules it wrote at the end of `AGENTS.md` and follow them. Add `--json` to get what was done as a list.
-3. The setup ends with what to tell the person (start you anew, how to open the window, and, if Jev is not set up, how they add its key themselves). Tell them. Claude Code, Codex CLI and Gemini CLI call Undone by themselves from the next session on. Any other agent, at the start of each request: `undone task "<the request>" --agent <your name>`.
+3. The setup ends with what to tell the person (start you anew, how to open the window, and, if Jev is not set up, how they add its key themselves). Tell them. It may also end with one question for them: whether Undone should start by itself when they sign in to the computer. Ask it, and run `undone startup on` only if they say yes. That choice is theirs: never switch it on unasked. Claude Code, Codex CLI and Gemini CLI call Undone by themselves from the next session on. Any other agent, at the start of each request: `undone task "<the request>" --agent <your name>`.
 4. When the person asks you to undo your work: the `undo_changes` tool if you have it, else `undone undo --task`. Once.
 
 Several projects in one folder: `undone setup <that folder> --each --agent <name>` makes each folder in it a project of its own.
