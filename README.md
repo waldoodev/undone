@@ -110,6 +110,8 @@ undone undo --task    # put all of it back
 undone redo           # or not: take the undo back
 ```
 
+Not sure everything is wired up? `undone check` runs a live test and lists what's still to do, like an agent session or an app that has to be started again before its work shows up under its name.
+
 ## The window
 
 Type `undone` in a terminal. It's plain ASCII, but everything in it can be clicked, and everything also has a key. A tip at the top always tells you what to do next.
