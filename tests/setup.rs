@@ -55,11 +55,23 @@ fn screen_asking(
     )
 }
 
+/// The words on the screen as one line, without the frames: a sentence
+/// that was wrapped can still be found. Where a line breaks depends on how
+/// long the folder's path is, and that differs from computer to computer.
+fn words(screen: &str) -> String {
+    screen
+        .replace(['|', '+'], " ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 #[track_caller]
 fn shows(screen: &str, expected: &[&str]) {
+    let flat = words(screen);
     for text in expected {
         assert!(
-            screen.contains(text),
+            screen.contains(text) || flat.contains(text),
             "{text:?} is not on the screen:\n{screen}"
         );
     }
@@ -171,7 +183,9 @@ fn the_setup_works_with_clicks_alone() {
     fx.write("a.txt", "one\n");
     let at = |keys: &str| screen(&fx, &fx.sandbox, &[], false, keys);
 
-    let mut keys = click(&at(""), "work/");
+    // The line of the folder, not a path that happens to hold the same
+    // word (on GitHub's machines the tests run under /home/runner/work/).
+    let mut keys = click(&at(""), " work/");
     shows(&at(&keys), &["This folder can be protected."]);
     keys += &click(&at(&keys), "Protect this folder");
     // No agent was found on this computer, so none is ticked.
