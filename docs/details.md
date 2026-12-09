@@ -21,7 +21,7 @@ The [README](../README.md) is the short version. This page is the long one: what
 
 **Named versions.** `undone mark "before the redesign"` (or `m` in the window) gives the moment a name. `undone undo <its number>` goes back to it, however much happened since.
 
-**It works next to git.** Git's own data (the `.git` folder) is saved and put back like everything else, so `git reset --hard`, `git clean -fdx` and even a deleted `.git` folder can be undone. In the list, git's hundreds of internal files are one line that says what git did (`commit: fix tax`, `reset: moving to HEAD~1`).
+**It works next to git.** Git's own data (the `.git` folder) is saved and put back like everything else, so `git reset --hard`, `git clean -fdx` and even a deleted `.git` folder can be undone. In the list, git's hundreds of internal files are one line that says what git did (`commit: fix tax`, `reset: moving to HEAD~1`). Undone never writes into `.git` by itself, and it keeps its own history outside the project. But an undo of the whole folder or of a task puts `.git` back too: commits made after that moment are off the branch again until you `undone redo`. An undo with `--path` leaves git's own data alone.
 
 **Mass-change alarm.** If 25 or more files are changed or deleted at once (a runaway agent, or ransomware encrypting files), `undone watch` warns right away, and the window marks the step `!!`. One click puts everything back to just before it happened.
 

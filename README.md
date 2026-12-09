@@ -136,6 +136,8 @@ Use them too. Undone covers the parts they leave out.
 
 Undone doesn't replace git. It has no branches and no sharing, and it stays on your computer. Git's own `.git` folder is saved like everything else though, so a `git reset --hard` or even a deleted `.git` can be undone.
 
+One thing to know: Undone never writes into `.git` by itself, but an undo of the whole folder or of a task puts `.git` back too. Commits made after that moment are off the branch again until you `undone redo`. To take files back and leave git as it is, undo them with `--path`.
+
 ## AI agents
 
 ```
