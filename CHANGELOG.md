@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (2026-12-15)
+
+- The "undo that" reminder an agent gets with a short request no longer comes up because the request names Undone itself ("is undone on?", a link to this page): the name holds the word "undo".
+- What Undone says about agents that were open during the setup is now right for each of them. Claude Code picks up its hooks in a running session by itself, so the setup and `undone check` no longer say its work is listed as YOU until it is started again; they still advise a new start, which also gives it Undone's tools. Codex is recorded by the rules in its AGENTS.md files until its hooks are approved, and `undone check` says so instead of "listed as YOU".
+- README: what to do about an agent that was already open.
+
 ## 0.1.0 (2026-12-09)
 
 The first version.

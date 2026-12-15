@@ -102,6 +102,8 @@ undone
 
 The first time, it asks four things: which folder to look after, which AI agents to connect, whether you want the optional AI help, and whether it should start by itself when you sign in. Then it saves a first copy and you're done.
 
+If an agent was already open: Claude Code picks Undone up from your next request (a restart also gives it Undone's tools). Codex needs a restart and one `/hooks` to trust Undone's hooks. Apps like Cursor or the Claude desktop app have to be quit and opened again. The Claude desktop chat has no hooks, so what it changes is kept, but listed as yours.
+
 Now work as usual. When an agent's task went wrong:
 
 ```

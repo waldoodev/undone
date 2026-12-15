@@ -406,7 +406,9 @@ fn undo_note(prompt: &str, inside: bool, launch: &Launch) -> Option<String> {
     if from_the_program(prompt) || prompt.chars().count() > 300 {
         return None;
     }
-    let lower = prompt.to_lowercase();
+    // This program's own name holds "undo": "is undone on?" or a link to its
+    // page asks for nothing to be taken back.
+    let lower = prompt.to_lowercase().replace("undone", "");
     if !UNDO_WORDS.iter().any(|word| lower.contains(word)) {
         return None;
     }

@@ -1,6 +1,6 @@
 [package]
 name = "undone"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Let AI agents edit your code without fear: every change is recorded, even rm and git reset --hard, and any task can be undone in one command."
 license = "MIT"

@@ -189,7 +189,7 @@ fn tell_the_person(agents: bool, jev: bool, codex: bool, startup: bool) -> Vec<S
     ];
     if agents {
         lines.push(
-            "- Start me again (close this session and open a new one; an app: quit it fully and open it again). Only from then on is what I change in this project recorded under my name, each request as one step, and \"undo that\" puts my work back. Until then my changes are listed as YOU."
+            "- Start me again (close this session and open a new one; an app: quit it fully and open it again). That makes sure that what I change in this project is recorded under my name, each request as one step, and that \"undo that\" puts my work back in one step. Until then my changes may be listed as YOU."
                 .to_string(),
         );
     }

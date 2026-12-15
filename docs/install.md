@@ -155,7 +155,7 @@ undone ai guard warn       # or check every task by itself when the agent stops
 | Clicks do nothing | Inside tmux, switch the mouse on: `set -g mouse on`. Every button also has a key, shown in (brackets) |
 | "command not found" | The folder with `undone` is not on your PATH yet (step 2), or the terminal was opened before you changed it |
 | macOS: "cannot be opened because the developer cannot be verified" | `xattr -d com.apple.quarantine ~/.local/bin/undone` |
-| An agent does not take save points, or its work is listed as `YOU` | A session that was open before the setup does not know Undone: close it and start the agent anew (an app: quit it fully). `undone check` says which agent Undone has not heard from yet. If that does not help: `undone connect` in the project folder again |
+| An agent does not take save points, or its work is listed as `YOU` | A session that was open before the setup may not know Undone yet: close it and start the agent anew (an app: quit it fully). `undone check` says which agent Undone has not heard from yet. If that does not help: `undone connect` in the project folder again |
 | The window stays on the screen under the command line | The window could not give the screen back, which happens when it is ended from outside instead of with `q`. Close that terminal tab and open a new one; nothing is lost |
 
 ## Remove it

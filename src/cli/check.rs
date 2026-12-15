@@ -80,10 +80,10 @@ pub(super) fn check(ctx: &Context) -> Result<ExitCode, String> {
         match (connected, heard) {
             (true, true) => {}
             (true, false) if agent == agents::Agent::Codex => to_do.push(
-                "Codex is connected but has not reported yet. It runs new hooks only after you approve them: start Codex anew, type /hooks and trust Undone's. Until it has reported, its work is listed as YOU, not under its name.".to_string(),
+                "Codex is connected but its hooks have not reported yet. It runs new hooks only after you approve them: start Codex anew, type /hooks and trust Undone's. Until then it goes by the rules in its AGENTS.md files and reports its work by a command; if it skips them, its work is listed as YOU.".to_string(),
             ),
             (true, false) => to_do.push(format!(
-                "{name} is connected but has not reported yet. A session that was open before the setup does not know Undone: close it, start {name} anew and ask it for something. Until then its work is listed as YOU, not under its name."
+                "{name} is connected but has not reported yet. A session that was open before the setup may not know Undone yet: close it, start {name} anew and ask it for something. Until it reports, its work is listed as YOU, not under its name."
             )),
             // Connected in single projects only, and it does report.
             (false, true) => {}

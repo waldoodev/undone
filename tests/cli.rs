@@ -925,8 +925,6 @@ fn the_window_says_that_it_needs_a_terminal() {
     assert!(run.out.is_empty(), "{}", run.out);
 }
 
-/// The lock of development builds. The history folder is given, so that
-/// even a build that got this wrong would stay inside the test folder.
 /// A request that sounds like "undo that" gets one line back for the
 /// agent, at the moment it matters: the way that puts every file back in
 /// one step.
@@ -964,6 +962,25 @@ fn a_request_to_undo_reminds_the_agent_of_the_one_step_way() {
         "It sits next to the save button. ".repeat(10)
     );
     assert!(ask("claude-code", "UserPromptSubmit", &long).is_empty());
+    // Nor is the program's own name, which holds the word: people ask their
+    // agent about it, or paste its address.
+    for about in [
+        "Is Undone recording what you change?",
+        "what do you think of https://github.com/waldoodev/undone",
+    ] {
+        assert!(
+            ask("claude-code", "UserPromptSubmit", about).is_empty(),
+            "{about}"
+        );
+    }
+    assert!(
+        ask(
+            "claude-code",
+            "UserPromptSubmit",
+            "Use Undone to undo that."
+        )
+        .contains("undo --task")
+    );
 }
 
 /// Versions, made plain for a person: every saved version of one file can

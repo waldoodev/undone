@@ -1392,7 +1392,7 @@ fn draw_done(frame: &mut Frame, area: Rect, setup: &Setup) {
     lines.push(bold("WHAT NOW", TEXT));
     for (number, text) in [
         "Work as usual, or start your AI agent in the project folder. An agent that is running \
-         right now has to be started anew to pick this up.",
+         right now: start it anew, to be sure it picks this up.",
         "To take something back, tell the agent \"undo that\". Or type undone: every step is \
          listed there, and one click undoes it.",
     ]
